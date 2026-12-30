@@ -1,0 +1,167 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\SubscriptionPlan;
+use Illuminate\Database\Seeder;
+
+class SubscriptionPlanSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $plans = [
+            [
+                'name' => '3-Day Free Trial',
+                'slug' => '3-day-free-trial',
+                'tagline' => 'Test Pro features risk-free for 3 days',
+                'description' => 'One-time 3-day free trial for new vendors to upload inventory, bid on customer leads, and test analytics before subscribing.',
+                'price' => 0.00,
+                'billing_cycle' => 'trial',
+                'duration_days' => 3,
+                'trial_days' => 3,
+                'commission_rate' => 10.00,
+                'max_products' => 15,
+                'max_leads_per_month' => 10,
+                'max_featured_products' => 1,
+                'features' => [
+                    'Up to 15 Product Listings',
+                    '10 Lead Quotes during trial',
+                    '1 Featured Product Slot',
+                    'Basic Analytics Dashboard',
+                    'You keep 90% on every booking',
+                ],
+                'limitations' => [
+                    'One-time per vendor account',
+                    'Expires automatically after 3 days',
+                ],
+                'badge_color' => 'emerald',
+                'is_popular' => false,
+                'is_active' => true,
+                'status' => 'active',
+                'sort_order' => 1,
+            ],
+            [
+                'name' => 'Free',
+                'slug' => 'free',
+                'tagline' => 'Get started with basics',
+                'description' => 'Zero upfront cost starter plan for small rental owners.',
+                'price' => 0.00,
+                'billing_cycle' => 'lifetime',
+                'duration_days' => 36500,
+                'trial_days' => 0,
+                'commission_rate' => 15.00,
+                'max_products' => 5,
+                'max_leads_per_month' => 3,
+                'max_featured_products' => 0,
+                'features' => [
+                    '5 Product Listings',
+                    'Basic Vendor Profile',
+                    '3 Lead Quotes / Month',
+                    'Standard Search Visibility',
+                ],
+                'limitations' => [
+                    'You keep 85% per booking',
+                    'No Featured Placement',
+                    'No Campaign Tools',
+                ],
+                'badge_color' => 'gray',
+                'is_popular' => false,
+                'is_active' => true,
+                'status' => 'active',
+                'sort_order' => 2,
+            ],
+            [
+                'name' => 'Basic',
+                'slug' => 'basic',
+                'tagline' => 'Perfect for small vendors',
+                'description' => 'Keep 90% of earnings with higher listing capacity for growing rental shops.',
+                'price' => 499.00,
+                'billing_cycle' => 'monthly',
+                'duration_days' => 30,
+                'trial_days' => 3,
+                'commission_rate' => 10.00,
+                'max_products' => 25,
+                'max_leads_per_month' => 20,
+                'max_featured_products' => 0,
+                'features' => [
+                    '25 Product Listings',
+                    'You keep 90% on every booking',
+                    '20 Lead Quotes / Month',
+                    'Basic Analytics Dashboard',
+                    'Email Support',
+                ],
+                'limitations' => [
+                    'No Featured Placement',
+                    'No Campaign Tools',
+                ],
+                'badge_color' => 'blue',
+                'is_popular' => false,
+                'is_active' => true,
+                'status' => 'active',
+                'sort_order' => 3,
+            ],
+            [
+                'name' => 'Pro',
+                'slug' => 'pro',
+                'tagline' => 'Most popular for growing businesses',
+                'description' => 'Unlimited catalog, featured slots, and keep 93% of bookings to maximize profit.',
+                'price' => 999.00,
+                'billing_cycle' => 'monthly',
+                'duration_days' => 30,
+                'trial_days' => 3,
+                'commission_rate' => 7.00,
+                'max_products' => null,
+                'max_leads_per_month' => 50,
+                'max_featured_products' => 2,
+                'features' => [
+                    'Unlimited Product Listings',
+                    'You keep 93% on every booking',
+                    '50 Lead Quotes / Month',
+                    '2 Featured Product Slots',
+                    'Advanced Analytics & Reports',
+                    'Campaign Creation Tools',
+                    'Priority Email Support',
+                ],
+                'limitations' => [],
+                'badge_color' => 'purple',
+                'is_popular' => true,
+                'is_active' => true,
+                'status' => 'active',
+                'sort_order' => 4,
+            ],
+            [
+                'name' => 'Premium',
+                'slug' => 'premium',
+                'tagline' => 'For established event & rental enterprises',
+                'description' => 'Keep 95% of every booking, unlimited leads, homepage exposure, and enterprise tooling.',
+                'price' => 1999.00,
+                'billing_cycle' => 'monthly',
+                'duration_days' => 30,
+                'trial_days' => 3,
+                'commission_rate' => 5.00,
+                'max_products' => null,
+                'max_leads_per_month' => null,
+                'max_featured_products' => 5,
+                'features' => [
+                    'Everything in Pro',
+                    'You keep 95% on every booking',
+                    'Unlimited Lead Quotes',
+                    '5 Featured Product Slots',
+                    'Homepage Spotlight Eligibility',
+                    'Dedicated Account Manager',
+                    'API & Mini ERP Access',
+                ],
+                'limitations' => [],
+                'badge_color' => 'amber',
+                'is_popular' => false,
+                'is_active' => true,
+                'status' => 'active',
+                'sort_order' => 5,
+            ],
+        ];
+
+        foreach ($plans as $plan) {
+            SubscriptionPlan::updateOrCreate(['slug' => $plan['slug']], $plan);
+        }
+    }
+}

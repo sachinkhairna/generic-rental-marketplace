@@ -19,27 +19,30 @@
             @csrf
 
             {{-- Lead Type --}}
+            @php
+                $initialLeadType = old('lead_type', request('lead_type', 'product_rental'));
+                $initialEventType = old('event_type', request('event_type'));
+                $initialEventDate = old('event_date', request('event_date'));
+                $initialLocation = old('location', request('location'));
+            @endphp
             <div class="mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-2">Requirement Type <span class="text-red-500">*</span></label>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <label class="cursor-pointer">
-                        <input type="radio" name="lead_type" value="product_rental" class="peer sr-only" checked>
+                        <input type="radio" name="lead_type" value="product_rental" class="peer sr-only" {{ $initialLeadType === 'product_rental' ? 'checked' : '' }}>
                         <div class="p-4 border-2 border-gray-200 rounded-lg peer-checked:border-blue-500 peer-checked:bg-blue-50 transition text-center">
-                            <div class="text-2xl mb-1">📦</div>
                             <div class="font-semibold text-sm">Product Rental</div>
                         </div>
                     </label>
                     <label class="cursor-pointer">
-                        <input type="radio" name="lead_type" value="event" class="peer sr-only">
+                        <input type="radio" name="lead_type" value="event" class="peer sr-only" {{ $initialLeadType === 'event' ? 'checked' : '' }}>
                         <div class="p-4 border-2 border-gray-200 rounded-lg peer-checked:border-blue-500 peer-checked:bg-blue-50 transition text-center">
-                            <div class="text-2xl mb-1">🎉</div>
                             <div class="font-semibold text-sm">Event Requirement</div>
                         </div>
                     </label>
                     <label class="cursor-pointer">
-                        <input type="radio" name="lead_type" value="service" class="peer sr-only">
+                        <input type="radio" name="lead_type" value="service" class="peer sr-only" {{ $initialLeadType === 'service' ? 'checked' : '' }}>
                         <div class="p-4 border-2 border-gray-200 rounded-lg peer-checked:border-blue-500 peer-checked:bg-blue-50 transition text-center">
-                            <div class="text-2xl mb-1">🛠️</div>
                             <div class="font-semibold text-sm">Service</div>
                         </div>
                     </label>
@@ -50,7 +53,7 @@
             {{-- Title --}}
             <div class="mb-6">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Requirement Title <span class="text-red-500">*</span></label>
-                <input type="text" name="title" value="{{ old('title') }}" placeholder="e.g., Wedding Reception in Vesu" required
+                <input type="text" name="title" value="{{ old('title', request('item_name') ? request('item_name') . ' Requirement' : '') }}" placeholder="e.g., Wedding Reception in Vesu" required
                        class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none @error('title') border-red-500 @enderror">
                 @error('title') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
             </div>
@@ -62,14 +65,14 @@
                     <select name="event_type" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none @error('event_type') border-red-500 @enderror">
                         <option value="">Select Event</option>
                         @foreach(['wedding' => 'Wedding', 'birthday' => 'Birthday', 'corporate' => 'Corporate', 'garba' => 'Garba/Navratri', 'other' => 'Other'] as $val => $label)
-                            <option value="{{ $val }}" {{ old('event_type') == $val ? 'selected' : '' }}>{{ $label }}</option>
+                            <option value="{{ $val }}" {{ $initialEventType == $val ? 'selected' : '' }}>{{ $label }}</option>
                         @endforeach
                     </select>
                     @error('event_type') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Event Date</label>
-                    <input type="date" name="event_date" value="{{ old('event_date') }}" min="{{ date('Y-m-d') }}"
+                    <input type="date" name="event_date" value="{{ $initialEventDate }}" min="{{ date('Y-m-d') }}"
                            class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none @error('event_date') border-red-500 @enderror">
                     @error('event_date') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                 </div>
@@ -85,7 +88,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Location (City/Area) <span class="text-red-500">*</span></label>
-                    <input type="text" name="location" value="{{ old('location') }}" placeholder="e.g., Vesu, Surat" required
+                    <input type="text" name="location" value="{{ $initialLocation }}" placeholder="e.g., Vesu, Surat" required
                            class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none @error('location') border-red-500 @enderror">
                     @error('location') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                 </div>
@@ -167,10 +170,10 @@
                        {{-- 🤖 Honeypot Field (Hidden from humans, catches bots) --}}
             <input type="text" name="website_url" value="" class="hidden" tabindex="-1" autocomplete="off">
 
-            {{-- 🧮 Simple Math Question (Free bot protection) --}}
+            {{-- Simple Math Question (Free bot protection) --}}
             <div class="mb-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
                 <label class="block text-sm font-medium text-gray-700 mb-2">
-                    🛡️ Quick Verification: What is <strong>{{ session('math_num1') }}</strong> + <strong>{{ session('math_num2') }}</strong>? <span class="text-red-500">*</span>
+                    Quick Verification: What is <strong>{{ session('math_num1') }}</strong> + <strong>{{ session('math_num2') }}</strong>? <span class="text-red-500">*</span>
                 </label>
                 <input type="number" name="math_answer" required
                        class="w-full md:w-1/3 px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none @error('math_answer') border-red-500 @enderror"
@@ -273,11 +276,29 @@
             subcategories.forEach(sub => {
                 subcategorySelect.innerHTML += `<option value="${sub.id}">${sub.name}</option>`;
             });
+            if (window.syncSelect2) window.syncSelect2(subcategorySelect);
         }
 
-        // Add first item on load
+        // Add first item on load (pre-fill category & item_name if launched from Calendar Suggested Item)
         document.addEventListener('DOMContentLoaded', () => {
             addItem();
+            const prefillCatId = @json((string) request('category_id', ''));
+            const prefillItemName = @json((string) request('item_name', ''));
+            const firstCard = document.querySelector('#itemsContainer .item-card');
+            if (firstCard) {
+                if (prefillCatId) {
+                    const catSelect = firstCard.querySelector('select[name*="[category_id]"]');
+                    if (catSelect) {
+                        catSelect.value = prefillCatId;
+                        updateSubcategories(catSelect);
+                        if (window.syncSelect2) window.syncSelect2(catSelect);
+                    }
+                }
+                if (prefillItemName) {
+                    const itemInput = firstCard.querySelector('input[name*="[item_name]"]');
+                    if (itemInput) itemInput.value = prefillItemName;
+                }
+            }
         });
 
         // Show/hide event details based on lead type

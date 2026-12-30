@@ -7,6 +7,8 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Review;
 use App\Models\Booking;
+use App\Services\GeolocationService;
+use App\Services\StorefrontCacheService;
 use Illuminate\Http\Request;
 
 class WebProductController extends Controller
@@ -14,20 +16,86 @@ class WebProductController extends Controller
      public function category($slug, Request $request)
     {
         $category = Category::where('slug', $slug)->where('is_active', true)->firstOrFail();
+        $childIds = $category->children()->pluck('id');
+        $mode = in_array($request->get('mode'), ['rent', 'buy'], true) ? $request->get('mode') : null;
+        $geo = app(GeolocationService::class)->resolve($request);
 
-        $query = Product::where('category_id', $category->id)
-            ->where('status', 'active')
-            ->with(['vendor:id,name']);
+        $query = Product::visibleOnWeb()
+            ->where(function ($q) use ($category, $childIds) {
+                $q->where('products.category_id', $category->id)
+                  ->orWhereIn('products.subcategory_id', $childIds->push($category->id));
+            })
+            ->forListingMode($mode)
+            ->with(['vendor:id,name,city_id,latitude,longitude', 'vendor.city:id,name', 'vendor.activeSubscription.plan:id,name,slug']);
 
-        // 1. Price Range Filter
+        if ($request->filled('combo')) {
+            $query->where('products.combo_tag', 'like', '%' . $request->combo . '%');
+        }
+
+        $this->applyListingFilters($query, $request, $geo);
+
+        $products = $query->paginate(12)->withQueryString();
+        $cacheService = app(StorefrontCacheService::class);
+        $categoryBanners = $cacheService->getCategoryBanners($category->id);
+        $offersBar = $cacheService->getActiveOffersBar();
+
+        return view('customer.products.index', compact('category', 'products', 'categoryBanners', 'offersBar', 'mode', 'geo'));
+    }
+
+    public function properties(Request $request)
+    {
+        $category = Category::where('slug', 'property-rent')->where('is_active', true)->first();
+        if (!$category) {
+            $category = new Category([
+                'name' => 'Property & Real Estate Rentals',
+                'slug' => 'property-rent',
+                'description' => 'Verified apartments, villas, party plots, and commercial spaces for rent.',
+            ]);
+        }
+
+        $geo = app(GeolocationService::class)->resolve($request);
+
+        $query = Product::visibleOnWeb()
+            ->property()
+            ->with(['category:id,name,slug', 'vendor:id,name,city_id,latitude,longitude', 'vendor.city:id,name', 'vendor.activeSubscription.plan:id,name,slug']);
+
+        if ($request->filled('property_type')) {
+            $query->where('products.property_type', $request->property_type);
+        }
+        if ($request->filled('bhk')) {
+            $query->where('products.bhk', $request->bhk);
+        }
+        if ($request->filled('furnishing')) {
+            $query->where('products.furnishing', $request->furnishing);
+        }
+        if ($request->filled('city')) {
+            $city = $request->city;
+            $query->where(function ($q) use ($city) {
+                $q->where('products.property_city', 'LIKE', "%{$city}%")
+                  ->orWhere('products.property_locality', 'LIKE', "%{$city}%");
+            });
+        }
+
+        $this->applyListingFilters($query, $request, $geo);
+
+        $products = $query->paginate(12)->withQueryString();
+        $cacheService = app(StorefrontCacheService::class);
+        $categoryBanners = $category->id ? $cacheService->getCategoryBanners($category->id) : collect();
+        $offersBar = $cacheService->getActiveOffersBar();
+        $isPropertyPage = true;
+
+        return view('customer.products.index', compact('category', 'products', 'categoryBanners', 'offersBar', 'isPropertyPage', 'geo'));
+    }
+
+    protected function applyListingFilters($query, Request $request, array $geo = []): void
+    {
         if ($request->filled('min_price')) {
-            $query->where('price_per_unit', '>=', $request->min_price);
+            $query->where('products.price_per_unit', '>=', $request->min_price);
         }
         if ($request->filled('max_price')) {
-            $query->where('price_per_unit', '<=', $request->max_price);
+            $query->where('products.price_per_unit', '<=', $request->max_price);
         }
 
-        // 2. Rental Type Filter
         if ($request->has('rental_type') && is_array($request->rental_type)) {
             $mappedTypes = [];
             foreach ($request->rental_type as $type) {
@@ -35,51 +103,72 @@ class WebProductController extends Controller
                 if ($lower === 'event based') $lower = 'event_based';
                 $mappedTypes[] = $lower;
             }
-            $query->whereIn('rental_type', $mappedTypes);
+            $query->whereIn('products.rental_type', $mappedTypes);
         }
 
-        // 3. Sorting
-        $sortBy = $request->get('sort_by', 'recommended');
+        $hasGeo = !empty($geo['active']) && $geo['lat'] !== null && $geo['lng'] !== null;
+        $sortBy = $request->get('sort_by', $hasGeo ? 'nearby' : 'recommended');
+
+        if ($hasGeo) {
+            $sortNearestFirst = in_array($sortBy, ['nearby', 'recommended'], true);
+            $query->withHaversineDistance(
+                (float) $geo['lat'],
+                (float) $geo['lng'],
+                $geo['radius'] ?? null,
+                $sortNearestFirst
+            );
+        }
+
         if ($sortBy === 'price_low') {
-            $query->orderBy('price_per_unit', 'asc');
+            $query->orderBy('products.price_per_unit', 'asc');
         } elseif ($sortBy === 'price_high') {
-            $query->orderBy('price_per_unit', 'desc');
+            $query->orderBy('products.price_per_unit', 'desc');
         } elseif ($sortBy === 'newest') {
-            $query->latest();
+            $query->orderBy('products.created_at', 'desc');
         } else {
-            $query->latest(); // Default 'recommended'
+            $query->orderByDesc('products.is_featured')->orderBy('products.created_at', 'desc');
         }
-
-        // Note: Rating filter is kept in UI for future use.
-        // To implement it, add a `rating` column to products table and use:
-        // if ($request->filled('min_rating')) { $query->where('rating', '>=', $request->min_rating); }
-
-        $products = $query->paginate(12)->withQueryString(); // withQueryString keeps filters on page 2, 3, etc.
-
-        return view('customer.products.index', compact('category', 'products'));
     }
 
 
     // 👇 UPDATED: Accepts $identifier and searches by slug OR id
     public function show($identifier)
     {
-        // Search by slug first, fallback to ID if slug is numeric
-        $product = Product::where('slug', $identifier)
-            ->orWhere('id', $identifier)
-            ->where('status', 'active')
-            ->with(['category:id,name,slug', 'vendor:id,name,phone'])
-            ->firstOrFail(); // This will throw 404 if truly not found
+        // Search by slug first, fallback to ID if slug is numeric (only admin-approved active items)
+        $product = Product::visibleOnWeb()
+            ->where(function ($q) use ($identifier) {
+                $q->where('slug', $identifier);
+                if (is_numeric($identifier)) {
+                    $q->orWhere('id', $identifier);
+                }
+            })
+            ->with(['category:id,name,slug', 'subcategory:id,name,slug', 'vendor:id,name,phone,city_id', 'vendor.city:id,name'])
+            ->firstOrFail();
 
         // Fetch related products from the same category
-        $relatedProducts = Product::where('category_id', $product->category_id)
+        $relatedProducts = Product::visibleOnWeb()
+            ->where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
-            ->where('status', 'active')
-            ->with(['vendor:id,name'])
-            ->inRandomOrder()
+            ->with(['category:id,name,slug', 'vendor:id,name,city_id', 'vendor.city:id,name'])
+            ->orderByDesc('is_featured')
+            ->latest()
             ->take(4)
             ->get();
 
-     $reviews = Review::where('product_id', $product->id)
+        if ($relatedProducts->count() < 4) {
+            $extra = Product::visibleOnWeb()
+                ->where('id', '!=', $product->id)
+                ->whereNotIn('id', $relatedProducts->pluck('id'))
+                ->with(['category:id,name,slug', 'vendor:id,name,city_id', 'vendor.city:id,name'])
+                ->orderByDesc('is_featured')
+                ->latest()
+                ->take(4 - $relatedProducts->count())
+                ->get();
+            $relatedProducts = $relatedProducts->concat($extra);
+        }
+
+        $reviews = Review::where('product_id', $product->id)
+            ->approved()
             ->with('customer:id,name')
             ->latest()
             ->get();
@@ -160,15 +249,16 @@ public function wishlist()
         return back()->withErrors(['error' => 'You have already reviewed this booking.']);
     }
 
-    // 3. Create the review
+    // 3. Create the review (pending admin approval before public display)
     Review::create([
         'product_id' => $productId,
         'customer_id' => auth()->id(),
         'booking_id' => $booking->id,
         'rating' => $request->rating,
         'comment' => $request->comment,
+        'status' => 'pending',
     ]);
 
-    return back()->with('success', 'Thank you for your review! Your feedback helps our community.');
+    return back()->with('success', 'Thank you for your review! It will be published after Admin verification.');
 }
 }

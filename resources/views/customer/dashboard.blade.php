@@ -9,19 +9,19 @@
         {{-- Quick Stats --}}
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             <div class="bg-blue-50 p-4 rounded-xl border border-blue-200">
-                <p class="text-sm text-blue-800">Active Bookings</p>
+                <p class="text-sm text-blue-800">{{ __('Active Bookings') }}</p>
                 <p class="text-2xl font-bold text-blue-900">{{ $stats['active_bookings'] }}</p>
             </div>
             <div class="bg-green-50 p-4 rounded-xl border border-green-200">
-                <p class="text-sm text-green-800">Wallet Balance</p>
+                <p class="text-sm text-green-800">{{ __('Wallet Balance') }}</p>
                 <p class="text-2xl font-bold text-green-900">₹{{ number_format($walletBalance) }}</p>
             </div>
             <div class="bg-purple-50 p-4 rounded-xl border border-purple-200">
-                <p class="text-sm text-purple-800">Loyalty Points</p>
+                <p class="text-sm text-purple-800">{{ __('Loyalty Points') }}</p>
                 <p class="text-2xl font-bold text-purple-900">{{ number_format($loyaltyPoints) }}</p>
             </div>
             <div class="bg-amber-50 p-4 rounded-xl border border-amber-200">
-                <p class="text-sm text-amber-800">Available Coupons</p>
+                <p class="text-sm text-amber-800">{{ __('Available Coupons') }}</p>
                 <p class="text-2xl font-bold text-amber-900">{{ $availableCoupons }}</p>
             </div>
         </div>
@@ -31,21 +31,15 @@
             <div class="lg:col-span-2">
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                     <div class="p-6 border-b border-gray-100 flex justify-between items-center">
-                        <h2 class="text-lg font-bold text-gray-900">Recent Bookings</h2>
+                        <h2 class="text-lg font-bold text-gray-900">{{ __('Recent Bookings') }}</h2>
                         <a href="{{ route('customer.bookings') }}"
-                            class="text-sm text-blue-600 hover:text-blue-800 font-medium">View All</a>
+                            class="text-sm text-blue-600 hover:text-blue-800 font-medium">{{ __('View All') }}</a>
                     </div>
 
                     <div class="divide-y divide-gray-100">
                         @forelse($recentBookings as $booking)
                             @php
-                                // Safely decode images JSON string to array
-                                $images = is_string($booking->product->images)
-                                    ? json_decode($booking->product->images, true)
-                                    : $booking->product->images;
-                                $imageUrl = !empty($images)
-                                    ? asset('storage/' . $images[0])
-                                    : 'https://via.placeholder.com/50';
+                                $imageUrl = $booking->product?->first_image_url ?? 'https://via.placeholder.com/50';
 
                                 // Dynamic status colors
                                 $statusColors = [
@@ -63,9 +57,9 @@
                                 class="block p-6 flex items-center justify-between hover:bg-gray-50 transition">
                                 <div class="flex items-center">
                                     <img src="{{ $imageUrl }}" class="w-12 h-12 rounded-lg object-cover mr-4"
-                                        alt="{{ $booking->product->name }}">
+                                        alt="{{ $booking->product?->name ?? 'Product' }}">
                                     <div>
-                                        <p class="font-semibold text-gray-900">{{ $booking->product->name }}</p>
+                                        <p class="font-semibold text-gray-900">{{ $booking->product?->name ?? 'Rental Product' }}</p>
                                         <p class="text-xs text-gray-500">Booking ID: #{{ $booking->booking_number }} •
                                             {{ $booking->created_at->format('d M Y') }}</p>
                                     </div>
@@ -98,19 +92,23 @@
             {{-- Quick Actions & Loyalty --}}
             <div class="space-y-6">
                 <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-                    <h3 class="font-bold text-gray-900 mb-4">Quick Actions</h3>
+                    <h3 class="font-bold text-gray-900 mb-4">{{ __('Quick Actions') }}</h3>
                     <div class="space-y-3">
+                        <a href="{{ route('customer.calendar.index') }}"
+                            class="block w-full text-center bg-[#311F54] text-white py-2.5 rounded-lg font-medium hover:bg-[#00898F] transition shadow-sm">
+                            Event Calendar View
+                        </a>
                         <a href="{{ route('customer.leads.create') }}"
                             class="block w-full text-center bg-amber-500 text-white py-2.5 rounded-lg font-medium hover:bg-amber-600 transition shadow-sm">
-                            Post New Requirement
+                            {{ __('Post Your Requirement') }}
                         </a>
                         <a href="{{ route('customer.leads.index') }}"
                             class="block w-full text-center bg-blue-50 text-blue-700 border border-blue-200 py-2.5 rounded-lg font-medium hover:bg-blue-100 transition">
-                            View My Requirements & Quotes
+                            {{ __('My Requirements') }}
                         </a>
                         <a href="{{ route('customer.categories.browse') }}"
                             class="block w-full text-center border border-gray-300 text-gray-700 py-2.5 rounded-lg font-medium hover:bg-gray-50 transition">
-                            Browse Categories
+                            {{ __('Browse Categories') }}
                         </a>
                         <a href="{{ route('customer.wallet') }}"
                             class="block w-full text-center border border-gray-300 text-gray-700 py-2.5 rounded-lg font-medium hover:bg-gray-50 transition">
@@ -142,7 +140,7 @@
                 @endphp
 
                 <div class="bg-gradient-to-br from-purple-600 to-indigo-700 p-6 rounded-xl text-white shadow-lg">
-                    <h3 class="font-bold mb-2 text-lg">{{ $tier }} Member 🏆</h3>
+                    <h3 class="font-bold mb-2 text-lg">{{ $tier }} Member</h3>
                     <p class="text-sm text-purple-100 mb-4">You are {{ number_format($pointsRemaining) }} points away from
                         {{ $nextTier }} tier!</p>
                     <div class="w-full bg-purple-900/30 rounded-full h-2.5">

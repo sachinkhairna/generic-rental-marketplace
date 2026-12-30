@@ -80,6 +80,32 @@
                         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                     @enderror
                 </div>
+
+                <!-- Custom Commission Deal (Big Vendor Override) -->
+                <div class="md:col-span-2 pt-4 border-t border-gray-200">
+                    <h3 class="text-sm font-bold text-gray-900 mb-1">Custom Commission Override (Big Vendor Deal)</h3>
+                    <p class="text-xs text-gray-500 mb-3">Leave blank to follow normal Festival / Plan commission rules.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Custom Rate (%)</label>
+                            <input type="number" step="0.01" min="0" max="100" name="custom_commission_rate"
+                                value="{{ old('custom_commission_rate', $vendor->custom_commission_rate) }}" placeholder="e.g., 3"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Deal Note</label>
+                            <input type="text" name="custom_commission_note"
+                                value="{{ old('custom_commission_note', $vendor->custom_commission_note) }}" placeholder="e.g., Big Vendor 3% Deal"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Override Expires At (Optional)</label>
+                            <input type="datetime-local" name="custom_commission_expires_at"
+                                value="{{ old('custom_commission_expires_at', $vendor->custom_commission_expires_at?->format('Y-m-d\TH:i')) }}"
+                                class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm">
+                        </div>
+                    </div>
+                </div>
             </div>
 
             {{-- Action Buttons --}}

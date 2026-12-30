@@ -1,6 +1,7 @@
 <?php
 namespace App\Services;
 
+use App\Models\VendorSubscription;
 use App\Repositories\VendorRepository;
 use App\Mail\VendorApprovedMail;
 use App\Mail\VendorRejectedMail;
@@ -10,10 +11,12 @@ use Illuminate\Support\Facades\Auth;
 class VendorService
 {
     protected $repo;
+    protected $subscriptionService;
 
-    public function __construct(VendorRepository $repo)
+    public function __construct(VendorRepository $repo, SubscriptionService $subscriptionService)
     {
         $this->repo = $repo;
+        $this->subscriptionService = $subscriptionService;
     }
 
     public function getAll() { return $this->repo->getAll(); }
@@ -31,6 +34,23 @@ class VendorService
             'approved_at' => now(),
             'approved_by' => Auth::id(),
         ]);
+
+        // Activate or queue the plan selected at vendor registration
+        $pendingSub = VendorSubscription::with('plan')
+            ->where('vendor_id', $vendor->id)
+            ->where('status', 'pending_approval')
+            ->latest('id')
+            ->first();
+
+        if ($pendingSub && $pendingSub->plan) {
+            if ((float) $pendingSub->plan->price <= 0) {
+                $this->subscriptionService->activatePlan($vendor, $pendingSub->plan);
+                $pendingSub->delete();
+            } else {
+                $pendingSub->update(['status' => 'pending_payment']);
+            }
+        }
+
         Mail::to($vendor->email)->send(new VendorApprovedMail($vendor, Auth::user()->name));
         return $vendor;
     }

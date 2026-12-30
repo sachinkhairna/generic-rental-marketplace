@@ -17,6 +17,7 @@ class VendorQuote extends Model
     ];
 
     protected $casts = [
+        'includes' => 'array',
         'total_amount' => 'decimal:2',
         'valid_until' => 'date',
     ];

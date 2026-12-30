@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-    <h2 style="color: #2563eb;">Welcome to RentalPro! 🎉</h2>
+    <h2 style="color: #2563eb;">Welcome to RentalPro!</h2>
     <p>Dear {{ $user->name }},</p>
     <p>Thank you for joining RentalPro Marketplace! Your account has been successfully created.</p>
     <p>Start exploring thousands of rental products and services for your events and needs.</p>

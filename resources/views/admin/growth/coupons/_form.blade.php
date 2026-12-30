@@ -32,6 +32,22 @@
             @error('type') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
         </div>
 
+        <!-- Applicable To -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Applicable Target <span class="text-red-500">*</span></label>
+            <select name="applicable_to" required class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none @error('applicable_to') border-red-500 @enderror">
+                @foreach([
+                    'all' => 'All Checkouts (Customer + Vendor)',
+                    'customer_booking' => 'Customer Bookings & Rentals',
+                    'subscription_plan' => 'Vendor Subscription Plans',
+                    'advertisement_package' => 'Vendor Advertisement Packages',
+                ] as $val => $label)
+                    <option value="{{ $val }}" {{ old('applicable_to', $coupon->applicable_to ?? 'all') == $val ? 'selected' : '' }}>{{ $label }}</option>
+                @endforeach
+            </select>
+            @error('applicable_to') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+        </div>
+
         <!-- Status -->
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Status <span class="text-red-500">*</span></label>
@@ -89,6 +105,31 @@
             <input type="number" name="usage_limit" value="{{ old('usage_limit', $coupon->usage_limit ?? '') }}" 
                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none @error('usage_limit') border-red-500 @enderror">
             @error('usage_limit') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+        </div>
+
+        <!-- Per User Limit -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Usage Limit Per User</label>
+            <input type="number" min="1" name="per_user_limit" value="{{ old('per_user_limit', $coupon->per_user_limit ?? 1) }}" 
+                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none @error('per_user_limit') border-red-500 @enderror">
+            @error('per_user_limit') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+        </div>
+
+        <!-- Discount Funded By -->
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Discount Funded By</label>
+            <select name="discount_funded_by" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 outline-none">
+                <option value="platform" {{ old('discount_funded_by', $coupon->discount_funded_by ?? 'platform') === 'platform' ? 'selected' : '' }}>Platform Funded</option>
+                <option value="vendor" {{ old('discount_funded_by', $coupon->discount_funded_by ?? 'platform') === 'vendor' ? 'selected' : '' }}>Vendor Funded (Customer Bookings)</option>
+            </select>
+        </div>
+
+        <!-- First Order Only -->
+        <div class="flex items-center pt-6">
+            <input type="checkbox" name="first_order_only" id="first_order_only" value="1"
+                   {{ old('first_order_only', $coupon->first_order_only ?? false) ? 'checked' : '' }}
+                   class="h-4 w-4 text-purple-600 border-gray-300 rounded">
+            <label for="first_order_only" class="ml-2 text-sm font-medium text-gray-700">First order / purchase only</label>
         </div>
 
         <!-- Start Date -->

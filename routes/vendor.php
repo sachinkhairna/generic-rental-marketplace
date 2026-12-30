@@ -38,7 +38,11 @@ Route::middleware(['auth', 'role:vendor'])->prefix('vendor')->name('vendor.')->g
 
     // Business Operations
     Route::get('/subscription', [SubscriptionController::class, 'index'])->name('subscription.index');
+    Route::post('/subscription/trial', [SubscriptionController::class, 'activateTrial'])->name('subscription.trial');
     Route::get('/subscription/checkout/{plan}', [SubscriptionController::class, 'checkout'])->name('subscription.checkout');
+    Route::post('/subscription/apply-coupon', [SubscriptionController::class, 'applyCoupon'])->name('subscription.apply-coupon');
+    Route::post('/subscription/create-order', [SubscriptionController::class, 'createOrder'])->name('subscription.create-order');
+    Route::post('/subscription/verify', [SubscriptionController::class, 'verifyPayment'])->name('subscription.verify');
     Route::post('/subscription/process', [SubscriptionController::class, 'process'])->name('subscription.process');
     Route::get('/subscription/success', [SubscriptionController::class, 'success'])->name('subscription.success');
     Route::get('/subscription/cancel', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
@@ -52,6 +56,9 @@ Route::middleware(['auth', 'role:vendor'])->prefix('vendor')->name('vendor.')->g
     Route::get('/promotions', [VendorPromotionController::class, 'index'])->name('promotions.index');
     Route::get('/promotions/ads', [VendorPromotionController::class, 'ads'])->name('promotions.ads');
     Route::get('/promotions/purchase/{package}', [VendorPromotionController::class, 'purchase'])->name('promotions.purchase');
+    Route::post('/promotions/apply-coupon', [VendorPromotionController::class, 'applyCoupon'])->name('promotions.apply-coupon');
+    Route::post('/promotions/create-order', [VendorPromotionController::class, 'createOrder'])->name('promotions.create-order');
+    Route::post('/promotions/verify', [VendorPromotionController::class, 'verifyPayment'])->name('promotions.verify');
     Route::post('/promotions/checkout', [VendorPromotionController::class, 'checkout'])->name('promotions.checkout');
     Route::get('/promotions/success', [VendorPromotionController::class, 'success'])->name('promotions.success');
     Route::get('/promotions/campaigns', [VendorPromotionController::class, 'campaigns'])->name('promotions.campaigns');

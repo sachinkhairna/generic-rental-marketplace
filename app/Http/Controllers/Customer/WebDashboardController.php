@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Booking;
+use App\Models\Coupon;
+use App\Services\CouponValidationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 
 class WebDashboardController extends Controller
 {
@@ -33,9 +36,9 @@ class WebDashboardController extends Controller
         $walletBalance = $user->wallet_balance ?? 0;
         $loyaltyPoints = $user->loyalty_points ?? 0;
 
-        // TODO: Replace with actual Coupon model query when implemented
-        // $availableCoupons = Coupon::where('user_id', $user->id)->where('is_used', false)->count();
-        $availableCoupons = 3;
+        $availableCoupons = Schema::hasTable('coupons')
+            ? Coupon::active()->forContext(CouponValidationService::CONTEXT_BOOKING)->count()
+            : 0;
 
         return view('customer.dashboard', compact(
             'stats',
@@ -75,14 +78,38 @@ class WebDashboardController extends Controller
         return view('customer.wallet', compact('balance', 'transactions'));
     }
     public function showBooking($id)
-{
-    $user = auth()->user();
+    {
+        $user = auth()->user();
 
-    // Fetch booking and ensure it belongs to the logged-in customer
-    $booking = Booking::where('customer_id', $user->id)
-        ->with(['product:id,name,images,category_id', 'product.category:id,name', 'vendor:id,name,phone'])
-        ->findOrFail($id);
+        // Fetch booking and ensure it belongs to the logged-in customer
+        $booking = Booking::where('customer_id', $user->id)
+            ->with(['product:id,name,images,category_id', 'product.category:id,name', 'vendor:id,name,phone'])
+            ->findOrFail($id);
 
-    return view('customer.bookings.show', compact('booking'));
-}
+        return view('customer.bookings.show', compact('booking'));
+    }
+
+    public function cancelBooking($id)
+    {
+        $booking = Booking::where('customer_id', auth()->id())
+            ->where('status', 'pending')
+            ->findOrFail($id);
+
+        $booking->update([
+            'status' => 'cancelled',
+            'rejection_reason' => 'Cancelled by customer before confirmation.',
+        ]);
+
+        return back()->with('success', "Booking {$booking->booking_number} has been cancelled.");
+    }
+
+    public function downloadInvoice($id)
+    {
+        $booking = Booking::where('customer_id', auth()->id())
+            ->with(['customer', 'vendor', 'product'])
+            ->findOrFail($id);
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('vendor.bookings.invoice', compact('booking'));
+        return $pdf->download('Invoice-' . $booking->booking_number . '.pdf');
+    }
 }

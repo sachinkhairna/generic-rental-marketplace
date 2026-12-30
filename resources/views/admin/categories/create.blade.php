@@ -12,7 +12,7 @@
             </a>
         </div>
 
-        <form action="{{ route('admin.categories.store') }}" method="POST" class="card p-6 space-y-6">
+        <form action="{{ route('admin.categories.store') }}" method="POST" enctype="multipart/form-data" class="card p-6 space-y-6">
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="md:col-span-2">
@@ -39,8 +39,25 @@
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Icon (Emoji or Class)</label>
-                    <input type="text" name="icon" value="{{ old('icon') }}" placeholder="e.g., 📷 or fa-camera" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Upload Category Image</label>
+                    <input type="file" name="image_file" id="catImageFile" accept="image/*" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white @error('image_file') border-red-500 @enderror">
+                    <p class="mt-1 text-xs text-gray-500">JPG, PNG, WEBP up to 2MB.</p>
+                    @error('image_file') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Or Image URL</label>
+                    <input type="text" name="image" id="catImageUrl" value="{{ old('image') }}" placeholder="https://images.unsplash.com/..." class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none @error('image') border-red-500 @enderror">
+                    <p class="mt-1 text-xs text-gray-500">Stored in database; uploaded file takes priority.</p>
+                    @error('image') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="md:col-span-2 flex items-center gap-4">
+                    <img id="catImagePreview" src="{{ old('image') ?: 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=300&h=300&fit=crop' }}" alt="Category preview" class="w-20 h-20 rounded-xl object-cover border border-gray-200 shadow-sm">
+                    <div class="flex-1">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Icon Class (Optional)</label>
+                        <input type="text" name="icon" value="{{ old('icon') }}" placeholder="e.g., fa-camera" class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
                 </div>
 
                 <div class="md:col-span-2">
@@ -61,4 +78,14 @@
             </div>
         </form>
     </div>
+
+    <script>
+        document.getElementById('catImageFile')?.addEventListener('change', function (e) {
+            const file = e.target.files?.[0];
+            if (file) document.getElementById('catImagePreview').src = URL.createObjectURL(file);
+        });
+        document.getElementById('catImageUrl')?.addEventListener('input', function (e) {
+            if (e.target.value.trim()) document.getElementById('catImagePreview').src = e.target.value.trim();
+        });
+    </script>
 @endsection

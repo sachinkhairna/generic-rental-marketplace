@@ -78,19 +78,33 @@ public function index()
             'items.*.specifications' => 'nullable|string|max:1000',
             'items.*.estimated_price' => 'nullable|numeric|min:0',
         ]);
- if (!empty($request->website_url)) {
-        return back()->withErrors(['website_url' => 'Bot activity detected.'])->withInput();
-    }
+        if (!empty($request->website_url)) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Bot activity detected.',
+                    'errors' => ['website_url' => ['Bot activity detected.']],
+                ], 422);
+            }
+            return back()->withErrors(['website_url' => 'Bot activity detected.'])->withInput();
+        }
 
-    // 2. Check Math Answer
-    $expectedAnswer = session('math_num1') + session('math_num2');
-    if ($validated['math_answer'] != $expectedAnswer) {
-        return back()->withErrors(['math_answer' => 'Incorrect math answer. Please try again.'])->withInput();
-    }
+        // 2. Check Math Answer
+        $expectedAnswer = (int) session('math_num1') + (int) session('math_num2');
+        if ((int) $validated['math_answer'] !== $expectedAnswer) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Incorrect math answer. Please try again.',
+                    'errors' => ['math_answer' => ['Incorrect math answer. Please try again.']],
+                ], 422);
+            }
+            return back()->withErrors(['math_answer' => 'Incorrect math answer. Please try again.'])->withInput();
+        }
         DB::beginTransaction();
 
         try {
-            // Create lead
+            // Create lead (starts in pending Admin moderation before matching sellers)
             $lead = Lead::create([
                 'customer_id' => auth()->id(),
                 'title' => $validated['title'],
@@ -103,8 +117,8 @@ public function index()
                 'budget_min' => $validated['budget_min'] ?? null,
                 'budget_max' => $validated['budget_max'] ?? null,
                 'description' => $validated['description'],
-                'status' => 'active',
-                'moderation_status' => 'approved', // Auto-approve for now
+                'status' => 'pending',
+                'moderation_status' => 'pending',
                 'contact_name' => $validated['contact_name'],
                 'contact_phone' => $validated['contact_phone'],
                 'contact_email' => $validated['contact_email'] ?? null,
@@ -126,14 +140,28 @@ public function index()
 
             DB::commit();
 
-            // Trigger matching engine (async in production via queue)
-            $this->matchingService->notifyMatchingVendors($lead);
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Your requirement has been submitted for Admin approval! Added to your Event Calendar.',
+                    'redirect_url' => route('customer.calendar.index', array_filter([
+                        'month' => $lead->event_date?->format('Y-m'),
+                    ])),
+                ]);
+            }
 
             return redirect()->route('customer.dashboard')
-                ->with('success', 'Your requirement has been posted! Matching vendors will send quotes soon.');
+                ->with('success', 'Your requirement has been submitted! Once approved by Admin, matching verified sellers will send quotes.');
 
         } catch (\Exception $e) {
-    DB::rollBack();
+            DB::rollBack();
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => app()->environment('local') ? ('Error: ' . $e->getMessage()) : 'Something went wrong. Please try again.',
+                ], 500);
+            }
 
     // In development, show the actual error
     if (app()->environment('local')) {

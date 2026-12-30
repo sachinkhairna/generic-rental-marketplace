@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Models\VendorSubscription;
 use App\Enums\UserRole;
 use App\Mail\VendorRegistrationMail;
 use App\Mail\WelcomeCustomerMail;
@@ -10,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Support\Facades\Mail;
 
@@ -20,9 +23,19 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function showRegister()
+    public function showRegister(Request $request)
     {
-        return view('auth.register');
+        $plans = Schema::hasTable('subscription_plans')
+            ? SubscriptionPlan::active()->ordered()->get()
+            : collect();
+
+        $defaultRole = ($request->routeIs('customer.vendor.register') || $request->get('role') === 'vendor')
+            ? 'vendor'
+            : 'customer';
+
+        $preselectedPlanId = $request->get('plan');
+
+        return view('auth.register', compact('plans', 'defaultRole', 'preselectedPlanId'));
     }
 
     public function login(Request $request)
@@ -73,26 +86,83 @@ class AuthController extends Controller
 
     public function register(Request $request)
     {
-        $request->validate([
+        if ($request->filled('bank_ifsc_code')) {
+            $request->merge(['bank_ifsc_code' => strtoupper(trim((string) $request->input('bank_ifsc_code')))]);
+        }
+        if ($request->filled('bank_account_number')) {
+            $request->merge(['bank_account_number' => preg_replace('/\s+/', '', (string) $request->input('bank_account_number'))]);
+        }
+
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'role' => 'required|in:customer,vendor',
+            'selected_plan_id' => 'nullable|exists:subscription_plans,id',
+            'bank_account_holder' => 'required_if:role,vendor|nullable|string|max:150',
+            'bank_name' => 'required_if:role,vendor|nullable|string|max:150',
+            'bank_account_number' => ['required_if:role,vendor', 'nullable', 'digits_between:9,18'],
+            'bank_ifsc_code' => ['required_if:role,vendor', 'nullable', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
+            'bank_branch_name' => 'nullable|string|max:150',
+            'upi_id' => 'nullable|string|max:120',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+        ], [
+            'bank_account_holder.required_if' => 'Account holder name is required for seller registration.',
+            'bank_name.required_if' => 'Bank name is required for seller registration.',
+            'bank_account_number.required_if' => 'Bank account number is required for seller registration.',
+            'bank_account_number.digits_between' => 'Bank account number must be 9 to 18 digits.',
+            'bank_ifsc_code.required_if' => 'IFSC code is required for seller registration.',
+            'bank_ifsc_code.regex' => 'Enter a valid 11-character IFSC code (e.g., HDFC0001234).',
         ]);
 
         // Vendors start as 'pending', Customers start as 'active'
-        $status = $request->role === 'vendor' ? 'pending' : 'active';
+        $isVendor = $validated['role'] === 'vendor';
+        $status = $isVendor ? 'pending' : 'active';
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => Hash::make($request->password),
-            'role' => $request->role,
+        $userData = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role' => $validated['role'],
             'status' => $status,
-        ]);
+        ];
+
+        if ($isVendor) {
+            $userData['bank_account_holder'] = $validated['bank_account_holder'];
+            $userData['bank_name'] = $validated['bank_name'];
+            $userData['bank_account_number'] = $validated['bank_account_number'];
+            $userData['bank_ifsc_code'] = $validated['bank_ifsc_code'];
+            $userData['bank_branch_name'] = $validated['bank_branch_name'] ?? null;
+            $userData['upi_id'] = $validated['upi_id'] ?? null;
+            $userData['latitude'] = $validated['latitude'] ?? null;
+            $userData['longitude'] = $validated['longitude'] ?? null;
+        }
+
+        $user = User::create($userData);
 
         // Assign Spatie Role
         $user->assignRole($request->role);
+
+        // Record vendor's selected starting plan (activated upon admin approval)
+        $selectedPlanName = null;
+        if ($request->role === 'vendor' && Schema::hasTable('subscription_plans') && Schema::hasTable('vendor_subscriptions')) {
+            $plan = $request->filled('selected_plan_id')
+                ? SubscriptionPlan::active()->find($request->selected_plan_id)
+                : SubscriptionPlan::active()->ordered()->first();
+
+            if ($plan) {
+                $selectedPlanName = $plan->name;
+                VendorSubscription::create([
+                    'vendor_id' => $user->id,
+                    'plan_id' => $plan->id,
+                    'status' => 'pending_approval',
+                    'amount_paid' => 0,
+                    'gst_amount' => 0,
+                    'total_paid' => 0,
+                ]);
+            }
+        }
 
         // 3. Send Welcome/Registration Emails
         if ($request->role === 'vendor') {
@@ -108,8 +178,9 @@ class AuthController extends Controller
                 ->with('success', 'Welcome! Your account has been created successfully.');
         }
 
+        $planMsg = $selectedPlanName ? " Your selected plan ({$selectedPlanName}) will be activated once approved." : '';
         return redirect()->route('login')
-            ->with('info', 'Your vendor registration is pending admin approval. You will receive an email once approved.');
+            ->with('info', 'Your vendor registration is pending admin approval. You will receive an email once approved.' . $planMsg);
     }
 
     public function logout(Request $request)

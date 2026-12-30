@@ -60,7 +60,23 @@ class LeadAndQuoteFlowTest extends TestCase
 
         $lead = Lead::where('customer_id', $customer->id)->where('title', 'Wedding Chair Requirement')->first();
         $this->assertNotNull($lead);
+        $this->assertEquals('pending', $lead->moderation_status);
         $this->assertCount(1, $lead->items);
+
+        // Seller is NOT notified until Admin approves the requirement
+        $this->assertDatabaseMissing('lead_vendor_matches', [
+            'lead_id' => $lead->id,
+            'vendor_id' => $vendor->id,
+        ]);
+
+        // Admin approves requirement -> Seller is matched and notified
+        $admin = $this->createAdmin();
+        $this->actingAs($admin)
+            ->post(route('admin.leads.approve', $lead->id))
+            ->assertSessionHas('success');
+
+        $this->assertEquals('approved', $lead->fresh()->moderation_status);
+        $this->assertEquals('active', $lead->fresh()->status);
         $this->assertDatabaseHas('lead_vendor_matches', [
             'lead_id' => $lead->id,
             'vendor_id' => $vendor->id,

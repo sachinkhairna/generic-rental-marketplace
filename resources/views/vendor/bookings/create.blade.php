@@ -242,6 +242,7 @@
                     priceInput.value = selectedOption.getAttribute('data-price') || 0;
                     depositInput.value = selectedOption.getAttribute('data-deposit') || 0;
                     document.getElementById('rental_type').value = selectedOption.getAttribute('data-rental') || 'daily';
+                    if (window.syncSelect2) window.syncSelect2('#rental_type');
                 } else {
                     priceInput.value = 0;
                     depositInput.value = 0;

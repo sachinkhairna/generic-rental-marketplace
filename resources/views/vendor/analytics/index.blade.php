@@ -81,18 +81,12 @@
                                 'info' => 'bg-blue-50 border-blue-200 text-blue-800',
                                 'warning' => 'bg-amber-50 border-amber-200 text-amber-800',
                             ];
-                            $icons = [
-                                'success' => '✅',
-                                'info' => '💡',
-                                'warning' => '⚠️',
-                            ];
 
                             // Prepare values to avoid Blade syntax issues
                             $insightColor = $colors[$insight['type']] ?? 'bg-gray-50 border-gray-200 text-gray-800';
-                            $insightIcon = $icons[$insight['type']] ?? 'ℹ️';
                         @endphp
                         <div class="p-4 border-l-4 {{ $insightColor }} rounded-r-lg">
-                            <p class="text-sm font-semibold">{{ $insightIcon }} {{ $insight['title'] }}</p>
+                            <p class="text-sm font-semibold">{{ $insight['title'] }}</p>
                             <p class="text-xs mt-1">{{ $insight['message'] }}</p>
                         </div>
                     @endforeach

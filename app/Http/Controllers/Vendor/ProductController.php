@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\VendorProductRequest;
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\PlanQuotaService;
 use App\Services\ProductService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -15,16 +16,19 @@ use Yajra\DataTables\Facades\DataTables;
 class ProductController extends Controller
 {
     protected $productService;
+    protected $quotaService;
 
-    public function __construct(ProductService $productService)
+    public function __construct(ProductService $productService, PlanQuotaService $quotaService)
     {
         $this->productService = $productService;
+        $this->quotaService = $quotaService;
     }
 
     public function index()
     {
         $categories = Category::where('is_active', true)->get();
-        return view('vendor.products.index', compact('categories'));
+        $planState = $this->quotaService->getVendorPlanState(auth()->user());
+        return view('vendor.products.index', compact('categories', 'planState'));
     }
 
     public function getData(Request $request)
@@ -51,10 +55,10 @@ class ProductController extends Controller
                 ->addColumn('product', function ($product) {
                     $imgUrl = $product->first_image_url;
 
-                    $imageHtml = '<img src="' . e($imgUrl) . '" class="h-12 w-12 object-cover rounded-lg" alt="' . e($product->name) . '">';
+                    $imageHtml = '<img src="' . e($imgUrl) . '" class="h-12 w-12 object-cover rounded-lg border border-gray-200 bg-gray-100" alt="' . e($product->name) . '">';
 
                     $featured = $product->is_featured
-                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 mt-1">⭐ Featured</span>'
+                        ? '<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 mt-1">Featured</span>'
                         : '';
 
                     $videoIcon = $product->has_video
@@ -111,6 +115,7 @@ class ProductController extends Controller
                     $colors = [
                         'active' => 'bg-green-100 text-green-800',
                         'pending' => 'bg-amber-100 text-amber-800',
+                        'rejected' => 'bg-red-100 text-red-800',
                         'inactive' => 'bg-gray-100 text-gray-800',
                         'out_of_stock' => 'bg-red-100 text-red-800',
                     ];
@@ -175,13 +180,39 @@ class ProductController extends Controller
 
     public function create()
     {
+        $planState = $this->quotaService->getVendorPlanState(auth()->user());
+
+        if (!$planState['can_create_product']) {
+            $reason = $planState['is_suspended']
+                ? 'Your subscription is currently suspended. You cannot add new products.'
+                : "You have reached your {$planState['plan_name']} plan limit of {$planState['max_products']} products. Upgrade your plan to add more.";
+
+            return redirect()->route('vendor.products.index')->with('error', $reason);
+        }
+
         $categories = Category::where('is_active', true)->get();
-        return view('vendor.products.create', compact('categories'));
+        return view('vendor.products.create', compact('categories', 'planState'));
     }
 
     public function store(VendorProductRequest $request)
     {
+        $planState = $this->quotaService->getVendorPlanState(auth()->user());
+
+        if (!$planState['can_create_product']) {
+            $reason = $planState['is_suspended']
+                ? 'Your subscription is suspended. Adding products is disabled.'
+                : "Product limit ({$planState['max_products']}) reached for your {$planState['plan_name']} plan. Please upgrade.";
+
+            return redirect()->route('vendor.products.index')->with('error', $reason);
+        }
+
         $validated = $request->validated();
+        if (!empty($validated['is_featured']) && $planState['featured_count'] >= $planState['max_featured_products']) {
+            $validated['is_featured'] = false;
+        }
+        $validated['listing_type'] = $validated['listing_type'] ?? 'rent';
+        $validated['is_property'] = $request->boolean('is_property')
+            || Category::where('id', $validated['category_id'])->where('slug', 'property-rent')->exists();
         $validated['slug'] = Str::slug($validated['name']) . '-' . uniqid();
 
         $this->productService->create($validated, auth()->id());
@@ -207,6 +238,8 @@ class ProductController extends Controller
     {
         try {
             $validated = $request->validated();
+            $validated['is_property'] = $request->boolean('is_property')
+                || Category::where('id', $validated['category_id'])->where('slug', 'property-rent')->exists();
             $deleteImages = $request->input('delete_images', []);
 
             $this->productService->update($id, auth()->id(), $validated, $deleteImages);

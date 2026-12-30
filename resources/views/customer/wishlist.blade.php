@@ -20,8 +20,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 @foreach($products as $product)
                     @php
-                        $images = is_string($product->images) ? json_decode($product->images, true) : $product->images;
-                        $imageUrl = !empty($images) ? asset('storage/' . $images[0]) : 'https://via.placeholder.com/400x300';
+                        $imageUrl = $product->first_image_url;
                     @endphp
 
                     <div class="bg-white rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden border border-gray-100 group flex flex-col">
@@ -45,10 +44,7 @@
                             </h3>
 
                             <div class="flex items-center justify-between mb-3 mt-auto">
-                                <div>
-                                    <span class="text-base font-bold text-gray-900">₹{{ number_format($product->price_per_unit) }}</span>
-                                    <span class="text-[10px] text-gray-500">/{{ str_replace('_', ' ', $product->rental_type) }}</span>
-                                </div>
+                                @include('customer.partials.product-price', ['product' => $product, 'compact' => true])
                             </div>
 
                             <a href="{{ route('customer.products.show', $product->slug) }}" class="block w-full text-center bg-blue-600 text-white py-2 rounded-lg text-xs font-semibold hover:bg-blue-700 transition">

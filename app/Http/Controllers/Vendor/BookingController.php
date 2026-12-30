@@ -117,12 +117,10 @@ class BookingController extends Controller
                     'cancelled' => 'bg-red-100 text-red-800 border-red-200',
                     'rejected' => 'bg-gray-100 text-gray-800 border-gray-200',
                 ];
-                $icons = ['pending' => '⏳', 'confirmed' => '✅', 'active' => '🔵', 'completed' => '✔️', 'cancelled' => '❌', 'rejected' => '🚫'];
                 $class = $colors[$booking->status] ?? 'bg-gray-100 text-gray-800';
 
                 return '
                     <span class="px-3 py-1 inline-flex items-center text-xs leading-5 font-semibold rounded-full border ' . $class . '">
-                        <span class="mr-1.5">' . ($icons[$booking->status] ?? '•') . '</span>
                         ' . ucfirst($booking->status) . '
                     </span>
                 ';

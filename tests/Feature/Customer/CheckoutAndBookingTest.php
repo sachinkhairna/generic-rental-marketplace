@@ -203,4 +203,152 @@ class CheckoutAndBookingTest extends TestCase
 
         $this->assertEquals(1, Review::where('booking_id', $completedBooking->id)->count());
     }
+
+    public function test_duplicate_bookings_are_prevented_across_idempotency_and_overlapping_dates(): void
+    {
+        $customer = $this->createCustomer();
+        $otherCustomer = $this->createCustomer();
+        $vendor = $this->createVendor();
+        $product = Product::factory()->create([
+            'vendor_id' => $vendor->id,
+            'available_quantity' => 2,
+            'price_per_unit' => 100.00,
+            'security_deposit' => 0,
+            'status' => 'active',
+        ]);
+
+        $startDate = now()->addDays(2)->toDateString();
+        $endDate = now()->addDays(3)->toDateString();
+
+        // First booking succeeds
+        $this->actingAs($customer)->post(route('customer.checkout.process'), [
+            'product_id' => $product->id,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'quantity' => 2,
+            'payment' => 'wallet',
+            'idempotency_key' => 'idem-key-123',
+        ])->assertRedirect(route('customer.bookings'));
+
+        // Re-submitting with the same idempotency key does NOT create a duplicate
+        $this->actingAs($customer)->post(route('customer.checkout.process'), [
+            'product_id' => $product->id,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'quantity' => 2,
+            'payment' => 'wallet',
+            'idempotency_key' => 'idem-key-123',
+        ])->assertRedirect(route('customer.bookings'));
+
+        // Even with a fresh form (new idempotency key), overlapping dates for same customer are rejected
+        $this->actingAs($customer)->post(route('customer.checkout.process'), [
+            'product_id' => $product->id,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'quantity' => 1,
+            'payment' => 'wallet',
+            'idempotency_key' => 'idem-key-456',
+        ])->assertSessionHasErrors('error');
+
+        // Another customer trying to book on exhausted overlapping dates is also rejected
+        $this->actingAs($otherCustomer)->post(route('customer.checkout.process'), [
+            'product_id' => $product->id,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'quantity' => 1,
+            'payment' => 'wallet',
+        ])->assertSessionHasErrors('error');
+
+        $this->assertDatabaseCount('bookings', 1);
+    }
+
+    public function test_razorpay_customer_checkout_opens_order_and_creates_booking_only_after_verify(): void
+    {
+        config([
+            'services.razorpay.key' => 'rzp_test_key123',
+            'services.razorpay.secret' => 'rzp_test_secret123',
+        ]);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'api.razorpay.com/v1/orders' => \Illuminate\Support\Facades\Http::response([
+                'id' => 'order_cust_test_001',
+                'amount' => 123,
+                'currency' => 'INR',
+                'status' => 'created',
+            ], 200),
+            'api.razorpay.com/v1/payments/pay_cust_test_001' => \Illuminate\Support\Facades\Http::response([
+                'id' => 'pay_cust_test_001',
+                'order_id' => 'order_cust_test_001',
+                'method' => 'upi',
+                'status' => 'captured',
+            ], 200),
+        ]);
+
+        $customer = $this->createCustomer();
+        $vendor = $this->createVendor();
+        $product = Product::factory()->create([
+            'vendor_id' => $vendor->id,
+            'price_per_unit' => 1.00,
+            'security_deposit' => 0,
+            'available_quantity' => 3,
+            'rental_type' => 'daily',
+            'status' => 'active',
+        ]);
+
+        $startDate = now()->addDays(1)->toDateString();
+        $endDate = now()->addDays(2)->toDateString();
+
+        // Checkout page includes Razorpay Checkout.js and create-order endpoint
+        $this->actingAs($customer)
+            ->get(route('customer.checkout.index', $product->slug) . "?start_date={$startDate}&end_date={$endDate}&quantity=1")
+            ->assertStatus(200)
+            ->assertSee('https://checkout.razorpay.com/v1/checkout.js', false)
+            ->assertSee(route('customer.checkout.create-order'), false);
+
+        // 1. Create order initializes Razorpay order without creating an unpaid Booking row
+        $orderRes = $this->actingAs($customer)->postJson(route('customer.checkout.create-order'), [
+            'product_id' => $product->id,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'quantity' => 1,
+            'fulfillment' => 'delivery',
+            'idempotency_key' => 'rzp-idem-001',
+        ]);
+
+        $orderRes->assertStatus(200)
+            ->assertJson([
+                'order_id' => 'order_cust_test_001',
+                'amount' => 123,
+                'currency' => 'INR',
+                'key' => 'rzp_test_key123',
+            ]);
+
+        $this->assertDatabaseCount('bookings', 0);
+
+        // 2. Verify valid HMAC signature creates ONE paid booking
+        $signature = hash_hmac('sha256', 'order_cust_test_001|pay_cust_test_001', 'rzp_test_secret123');
+        $verifyPayload = [
+            'razorpay_order_id' => 'order_cust_test_001',
+            'razorpay_payment_id' => 'pay_cust_test_001',
+            'razorpay_signature' => $signature,
+        ];
+
+        $this->actingAs($customer)
+            ->postJson(route('customer.checkout.verify'), $verifyPayload)
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->assertDatabaseCount('bookings', 1);
+        $booking = Booking::first();
+        $this->assertEquals('paid', $booking->payment_status);
+        $this->assertEquals('pay_cust_test_001', $booking->transaction_id);
+
+        // 3. Re-verifying same Razorpay callback is idempotent (no duplicate booking)
+        $this->actingAs($customer)
+            ->postJson(route('customer.checkout.verify'), $verifyPayload)
+            ->assertStatus(200)
+            ->assertJson(['success' => true]);
+
+        $this->assertDatabaseCount('bookings', 1);
+    }
 }

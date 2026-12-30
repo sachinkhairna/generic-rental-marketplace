@@ -96,29 +96,12 @@
                     </div>
                 </div>
 
-                {{-- Related Products Section --}}
-                <div class="border-t border-gray-100 pt-8 mt-8">
-                    <h2 class="text-xl font-bold text-gray-900 mb-4">Related Rental Products</h2>
-                    <p class="text-gray-600 mb-6">Find vendors and products for this event</p>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <a href="#" class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition">
-                            <div class="text-3xl mb-2"></div>
-                            <h4 class="font-semibold text-gray-900">Chairs & Tables</h4>
-                            <p class="text-sm text-gray-500 mt-1">500+ items available</p>
-                        </a>
-                        <a href="#" class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition">
-                            <div class="text-3xl mb-2">🎵</div>
-                            <h4 class="font-semibold text-gray-900">Sound & DJ</h4>
-                            <p class="text-sm text-gray-500 mt-1">150+ systems</p>
-                        </a>
-                        <a href="#" class="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition">
-                            <div class="text-3xl mb-2"></div>
-                            <h4 class="font-semibold text-gray-900">Lighting & Decor</h4>
-                            <p class="text-sm text-gray-500 mt-1">300+ options</p>
-                        </a>
-                    </div>
-                </div>
+                {{-- Products related to this --}}
+                @section('related_products_rendered', '1')
+                @include('customer.partials.related-products', [
+                    'relatedTitle' => 'Products related to this',
+                    'relatedSubtitle' => 'Top wedding & event rentals available for ' . $event['name'],
+                ])
             </div>
         </div>
     </div>

@@ -6,11 +6,35 @@
 
 @section('content')
     <div class="space-y-6">
-        {{-- Stats --}}
+        @if (isset($planState))
+            <div class="card border-l-4 {{ $planState['is_suspended'] ? 'border-red-500 bg-red-50/40' : 'border-purple-500 bg-purple-50/30' }}">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-bold text-gray-900">
+                            Account Plan: {{ $planState['plan_name'] }}
+                            <span class="ml-2 px-2 py-0.5 text-xs rounded-full {{ $planState['is_suspended'] ? 'bg-red-100 text-red-800' : 'bg-purple-100 text-purple-800' }}">
+                                {{ ucfirst(str_replace('_', ' ', $planState['status'])) }}
+                            </span>
+                        </p>
+                        <p class="text-xs text-gray-600 mt-1">
+                            @if ($planState['is_suspended'])
+                                Promotions are paused while your subscription is suspended.
+                            @else
+                                Featured product slots included in plan: <strong>{{ $planState['featured_count'] }} / {{ $planState['max_featured_products'] }}</strong> • Or buy standalone ad packages below.
+                            @endif
+                        </p>
+                    </div>
+                    <a href="{{ route('vendor.subscription.index') }}" class="text-xs font-semibold text-purple-700 hover:underline whitespace-nowrap">
+                        Manage Plan →
+                    </a>
+                </div>
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div class="card bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200">
                 <p class="text-sm text-blue-800 font-medium">Total Spent</p>
-                <p class="text-2xl font-bold text-blue-900 mt-1">₹{{ number_format($stats['total_spent']) }}</p>
+                <p class="text-2xl font-bold text-blue-900 mt-1">₹{{ number_format($stats['total_spent'], 2) }}</p>
             </div>
             <div class="card bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
                 <p class="text-sm text-green-800 font-medium">Active Ads</p>
@@ -26,17 +50,14 @@
             </div>
         </div>
 
-        {{-- Quick Actions --}}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <a href="{{ route('vendor.promotions.ads') }}" class="card hover:shadow-lg transition border-l-4 border-blue-500">
                 <div class="flex items-center justify-between">
                     <div>
                         <h3 class="text-lg font-bold text-gray-900">Buy Ad Packages</h3>
-                        <p class="text-sm text-gray-500 mt-1">Featured listings, banners, and more.</p>
+                        <p class="text-sm text-gray-500 mt-1">Featured listings, category banners, and homepage placements.</p>
                     </div>
-                    <div class="p-3 bg-blue-100 rounded-full">
-                        <svg class="w-6 h-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
-                    </div>
+                    <div class="p-3 bg-blue-100 rounded-full text-blue-600 font-bold">→</div>
                 </div>
             </a>
 
@@ -46,14 +67,11 @@
                         <h3 class="text-lg font-bold text-gray-900">Join Campaigns</h3>
                         <p class="text-sm text-gray-500 mt-1">Participate in platform-wide sales & events.</p>
                     </div>
-                    <div class="p-3 bg-purple-100 rounded-full">
-                        <svg class="w-6 h-6 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
-                    </div>
+                    <div class="p-3 bg-purple-100 rounded-full text-purple-600 font-bold">→</div>
                 </div>
             </a>
         </div>
 
-        {{-- Active Ads Table --}}
         <div class="card">
             <h3 class="text-lg font-bold text-gray-900 mb-4">Currently Active Promotions</h3>
             <div class="overflow-x-auto">
@@ -68,15 +86,19 @@
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
-                        @foreach($activeAds as $ad)
+                        @forelse($activeAds as $ad)
                             <tr>
-                                <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $ad['title'] }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">{{ $ad['type'] }}</td>
-                                <td class="px-6 py-4 text-sm text-gray-500">{{ $ad['ends_at'] }}</td>
-                                <td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ number_format($ad['impressions']) }}</td>
-                                <td class="px-6 py-4 text-sm font-semibold text-blue-600">{{ number_format($ad['clicks']) }}</td>
+                                <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ $ad->title }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-500">{{ $ad->type }}</td>
+                                <td class="px-6 py-4 text-sm text-gray-500">{{ $ad->end_date?->format('d M Y') }}</td>
+                                <td class="px-6 py-4 text-sm font-semibold text-gray-900">{{ number_format($ad->views) }}</td>
+                                <td class="px-6 py-4 text-sm font-semibold text-blue-600">{{ number_format($ad->clicks) }}</td>
                             </tr>
-                        @endforeach
+                        @empty
+                            <tr>
+                                <td colspan="5" class="px-6 py-8 text-center text-gray-500">No active ads yet.</td>
+                            </tr>
+                        @endforelse
                     </tbody>
                 </table>
             </div>

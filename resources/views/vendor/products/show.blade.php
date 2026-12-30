@@ -26,11 +26,14 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <!-- Images & Video -->
+        @php
+            $productImages = $product->all_images;
+        @endphp
         <div class="space-y-4">
             <!-- Main Image -->
             <div class="aspect-w-16 aspect-h-12 bg-gray-100 rounded-xl overflow-hidden">
-                @if($product->images && count($product->images) > 0)
-                    <img id="mainImage" src="{{ asset('storage/' . $product->images[0]) }}"
+                @if(count($productImages) > 0)
+                    <img id="mainImage" src="{{ $productImages[0] }}"
                          class="w-full h-full object-cover"
                          alt="{{ $product->name }}">
                 @else
@@ -43,12 +46,12 @@
             </div>
 
             <!-- Thumbnail Gallery -->
-            @if($product->images && count($product->images) > 1)
+            @if(count($productImages) > 1)
                 <div class="grid grid-cols-4 gap-2">
-                    @foreach($product->images as $index => $image)
-                        <button onclick="changeMainImage('{{ asset('storage/' . $image) }}')"
+                    @foreach($productImages as $index => $imageUrl)
+                        <button onclick="changeMainImage('{{ $imageUrl }}')"
                                 class="aspect-square rounded-lg overflow-hidden border-2 {{ $index === 0 ? 'border-blue-500' : 'border-gray-200' }} hover:border-blue-400 transition">
-                            <img src="{{ asset('storage/' . $image) }}" class="w-full h-full object-cover" alt="Thumbnail">
+                            <img src="{{ $imageUrl }}" class="w-full h-full object-cover" alt="Thumbnail">
                         </button>
                     @endforeach
                 </div>
@@ -60,7 +63,7 @@
                     <h3 class="text-lg font-semibold text-gray-900 mb-3">Product Video</h3>
                     @if($product->video_type === 'uploaded')
                         <video controls class="w-full rounded-lg">
-                            <source src="{{ asset('storage/' . $product->video_url) }}" type="video/mp4">
+                            <source src="{{ asset('media/' . ltrim($product->video_url, '/')) }}" type="video/mp4">
                             Your browser does not support the video tag.
                         </video>
                     @elseif($product->video_type === 'youtube')
@@ -84,7 +87,7 @@
                         <h1 class="text-2xl font-bold text-gray-900">{{ $product->name }}</h1>
                         @if($product->is_featured)
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800 mt-2">
-                                ⭐ Featured Product
+                                Featured Product
                             </span>
                         @endif
                     </div>

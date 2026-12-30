@@ -15,10 +15,9 @@ class ReviewController extends Controller
         // 1. Search by Product Name or Customer Name
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->whereHas('product', function($q) use ($search) {
-                $q->where('name', 'like', '%' . $search . '%');
-            })->orWhereHas('customer', function($q) use ($search) {
-                $q->where('name', 'like', '%' . $search . '%');
+            $query->where(function ($outer) use ($search) {
+                $outer->whereHas('product', fn ($q) => $q->where('name', 'like', '%' . $search . '%'))
+                    ->orWhereHas('customer', fn ($q) => $q->where('name', 'like', '%' . $search . '%'));
             });
         }
 
@@ -27,9 +26,30 @@ class ReviewController extends Controller
             $query->where('rating', $request->rating);
         }
 
-        $reviews = $query->latest()->paginate(20);
+        // 3. Filter by Moderation Status
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $reviews = $query->latest()->paginate(20)->withQueryString();
 
         return view('admin.reviews.index', compact('reviews'));
+    }
+
+    public function approve(Review $review)
+    {
+        $review->update(['status' => 'approved']);
+        \App\Services\StorefrontCacheService::flush();
+
+        return back()->with('success', 'Review approved and visible on product page.');
+    }
+
+    public function reject(Review $review)
+    {
+        $review->update(['status' => 'rejected']);
+        \App\Services\StorefrontCacheService::flush();
+
+        return back()->with('success', 'Review rejected and hidden from public.');
     }
 
     public function destroy(Review $review)

@@ -27,14 +27,14 @@ class CategoryRepository
 
     public function create(array $data)
     {
-        $data['slug'] = $data['slug'] ?: Str::slug($data['name']);
+        $data['slug'] = !empty($data['slug']) ? $data['slug'] : Str::slug($data['name']);
         return Category::create($data);
     }
 
     public function update($id, array $data)
     {
         $category = $this->findById($id);
-        $data['slug'] = $data['slug'] ?: Str::slug($data['name']);
+        $data['slug'] = !empty($data['slug']) ? $data['slug'] : Str::slug($data['name']);
         $category->update($data);
         return $category;
     }

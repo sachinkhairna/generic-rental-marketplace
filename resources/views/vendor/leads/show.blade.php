@@ -153,7 +153,7 @@
                                            class="w-40 px-3 py-2 border border-blue-300 rounded-lg text-lg font-bold text-blue-900 focus:ring-2 focus:ring-blue-500 outline-none">
                                 </div>
                             </div>
-                            <p class="text-xs text-blue-700 mt-2">💡 Tip: Competitive pricing increases your chances of winning</p>
+                            <p class="text-xs text-blue-700 mt-2">Tip: Competitive pricing increases your chances of winning</p>
                         </div>
 
                         {{-- Proposal --}}

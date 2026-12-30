@@ -20,7 +20,24 @@ class AuthenticationTest extends TestCase
     {
         $this->get(route('login'))->assertStatus(200);
         $this->get(route('register'))->assertStatus(200);
+        $this->get(route('customer.become-seller'))
+            ->assertStatus(200)
+            ->assertSee('See What You Could Earn')
+            ->assertSee('How Selling')
+            ->assertSee('Seller &amp; Listing Requirements', false)
+            ->assertSee('Frequently Asked Questions')
+            ->assertSee(route('register', ['role' => 'vendor']), false);
         $this->get(route('customer.vendor.register'))->assertStatus(200);
+        $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+
+        $this->get(route('register', ['role' => 'vendor']))
+            ->assertStatus(200)
+            ->assertSee('Bank Details for Rental Payouts')
+            ->assertSee('You keep 90%')
+            ->assertSee('You keep 93%')
+            ->assertSee('You keep 95%')
+            ->assertDontSee('7.00% commission')
+            ->assertDontSee('10.00% commission');
         $this->get(route('password.request'))->assertStatus(200);
     }
 
@@ -60,6 +77,12 @@ class AuthenticationTest extends TestCase
             'password' => 'Secret1234',
             'password_confirmation' => 'Secret1234',
             'role' => 'vendor',
+            'bank_account_holder' => 'Test Vendor Pvt Ltd',
+            'bank_name' => 'HDFC Bank',
+            'bank_account_number' => '123456789012',
+            'bank_ifsc_code' => 'hdfc0001234',
+            'bank_branch_name' => 'Vesu Surat',
+            'upi_id' => 'vendor@okhdfcbank',
         ]);
 
         $response->assertRedirect(route('login'));
@@ -69,6 +92,12 @@ class AuthenticationTest extends TestCase
         $this->assertNotNull($user);
         $this->assertEquals('pending', $user->status);
         $this->assertTrue($user->hasRole('vendor'));
+        $this->assertEquals('Test Vendor Pvt Ltd', $user->bank_account_holder);
+        $this->assertEquals('HDFC Bank', $user->bank_name);
+        $this->assertEquals('123456789012', $user->bank_account_number);
+        $this->assertEquals('HDFC0001234', $user->bank_ifsc_code);
+        $this->assertEquals('Vesu Surat', $user->bank_branch_name);
+        $this->assertEquals('vendor@okhdfcbank', $user->upi_id);
 
         Mail::assertSent(VendorRegistrationMail::class, fn ($mail) => $mail->hasTo($user->email));
     }

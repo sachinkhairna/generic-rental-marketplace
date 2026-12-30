@@ -3,34 +3,73 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use Illuminate\Support\Facades\Auth;
 
 class PayoutController extends Controller
 {
     public function index()
     {
+        $vendorId = Auth::id();
+
+        $completedEarnings = (float) Booking::where('vendor_id', $vendorId)
+            ->where('status', 'completed')
+            ->sum('vendor_payout');
+
+        $pendingEarnings = (float) Booking::where('vendor_id', $vendorId)
+            ->whereIn('status', ['pending', 'confirmed', 'active'])
+            ->sum('vendor_payout');
+
         $wallet = [
-            'available_balance' => 38675,
-            'pending_balance' => 12500,
-            'total_earned' => 156000,
-            'total_withdrawn' => 117325,
+            'available_balance' => $completedEarnings,
+            'pending_balance'   => $pendingEarnings,
+            'total_earned'      => $completedEarnings + $pendingEarnings,
+            'total_withdrawn'   => 0,
         ];
 
-        $recentPayouts = [
-            ['id' => 'PO-2026-001', 'amount' => 25000, 'date' => '2026-08-01', 'status' => 'completed', 'method' => 'Bank Transfer'],
-            ['id' => 'PO-2026-002', 'amount' => 18500, 'date' => '2026-07-01', 'status' => 'completed', 'method' => 'UPI'],
-            ['id' => 'PO-2026-003', 'amount' => 12500, 'date' => '2026-08-20', 'status' => 'pending', 'method' => 'Bank Transfer'],
-        ];
+        $recentPayouts = Booking::where('vendor_id', $vendorId)
+            ->with('product:id,name')
+            ->latest()
+            ->take(10)
+            ->get()
+            ->map(fn ($b) => [
+                'id'     => $b->booking_number,
+                'amount' => (float) $b->vendor_payout,
+                'date'   => $b->created_at?->format('Y-m-d'),
+                'status' => $b->status === 'completed' ? 'completed' : 'pending',
+                'method' => strtoupper($b->payment_method ?? 'RAZORPAY'),
+            ])
+            ->toArray();
 
-        return view('vendor.payouts.index', compact('wallet', 'recentPayouts'));
+        $vendor = Auth::user();
+
+        return view('vendor.payouts.index', compact('wallet', 'recentPayouts', 'vendor'));
     }
 
     public function transactions()
     {
-        $transactions = [
-            ['id' => 'TXN-001', 'type' => 'credit', 'amount' => 15000, 'description' => 'Booking BK-10234', 'date' => '2026-08-20', 'balance' => 38675],
-            ['id' => 'TXN-002', 'type' => 'debit', 'amount' => 25000, 'description' => 'Withdrawal to Bank', 'date' => '2026-08-01', 'balance' => 23675],
-            ['id' => 'TXN-003', 'type' => 'credit', 'amount' => 12000, 'description' => 'Booking BK-10228', 'date' => '2026-08-18', 'balance' => 48675],
-        ];
+        $vendorId = Auth::id();
+        $running = 0.0;
+
+        $transactions = Booking::where('vendor_id', $vendorId)
+            ->with('product:id,name')
+            ->orderBy('created_at')
+            ->get()
+            ->map(function ($b) use (&$running) {
+                $amt = (float) $b->vendor_payout;
+                $running += $amt;
+                return [
+                    'id'          => $b->booking_number,
+                    'type'        => 'credit',
+                    'amount'      => $amt,
+                    'description' => ($b->product?->name ?? 'Booking') . ' (' . ucfirst($b->status) . ')',
+                    'date'        => $b->created_at?->format('Y-m-d'),
+                    'balance'     => $running,
+                ];
+            })
+            ->reverse()
+            ->values()
+            ->toArray();
 
         return view('vendor.payouts.transactions', compact('transactions'));
     }

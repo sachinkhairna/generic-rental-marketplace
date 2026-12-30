@@ -53,12 +53,12 @@ public function getQueryForVendor($vendorId)
             ];
 
             if (!isset($validTransitions[$booking->status]) || !in_array($status, $validTransitions[$booking->status])) {
-                throw new Exception("Invalid status transition from '{$booking->status}' to '{$status}'.");
+                throw new \RuntimeException("Invalid status transition from '{$booking->status}' to '{$status}'.");
             }
 
             // 3. Validate reason for specific statuses
             if (in_array($status, ['rejected', 'cancelled']) && empty($reason)) {
-                throw new Exception("A reason is required when rejecting or cancelling a booking.");
+                throw new \RuntimeException("A reason is required when rejecting or cancelling a booking.");
             }
 
             // 4. Update the booking
@@ -83,5 +83,13 @@ public function getQueryForVendor($vendorId)
             DB::rollBack();
             throw $e;
         }
+    }
+
+    /**
+     * Admin-level booking status update (supports transitioning or overriding any booking).
+     */
+    public function adminUpdateStatus(int $id, string $status, ?string $reason = null): Booking
+    {
+        return $this->repo->updateStatus($id, $status, $reason);
     }
 }

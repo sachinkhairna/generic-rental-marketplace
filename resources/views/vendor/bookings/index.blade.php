@@ -141,8 +141,6 @@
     </div>
 
     @push('scripts')
-        <!-- jQuery -->
-        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
         <!-- SweetAlert2 -->
         <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
         <!-- DataTables CSS -->
@@ -216,7 +214,7 @@
 
             function resetFilters() {
                 $('#searchInput').val('');
-                $('#statusFilter').val('');
+                $('#statusFilter').val('').trigger('change.select2');
                 $('#bookingsTable').DataTable().draw();
             }
 

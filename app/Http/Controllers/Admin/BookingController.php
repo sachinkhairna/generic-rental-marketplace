@@ -33,11 +33,11 @@ class BookingController extends Controller
     {
         $request->validate([
             'status' => 'required|in:pending,confirmed,active,completed,cancelled,rejected',
-            'rejection_reason' => 'required_if:status,rejected,cancelled|string|min:5',
+            'rejection_reason' => 'nullable|required_if:status,rejected,cancelled|string|min:5',
         ]);
 
-        $this->bookingService->updateStatus(
-            $id,
+        $this->bookingService->adminUpdateStatus(
+            (int) $id,
             $request->status,
             $request->rejection_reason
         );

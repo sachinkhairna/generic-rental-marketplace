@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     <meta charset="UTF-8">
@@ -26,13 +26,17 @@
         </div>
 
         <!-- Right Side: Form -->
-        <div class="w-full lg:w-1/2 flex items-center justify-center p-8">
-            <div class="w-full max-w-md">
+        <div class="w-full lg:w-1/2 flex flex-col justify-between p-6 sm:p-8 overflow-y-auto">
+            <div class="flex justify-end mb-4">
+                @include('partials.language-switcher', ['variant' => 'light'])
+            </div>
+            <div class="w-full @yield('auth_max_width', 'max-w-md') mx-auto my-auto">
                 <div class="lg:hidden mb-8">
                     <h1 class="text-3xl font-bold text-primary-600">Generic Rental</h1>
                 </div>
                 @yield('content')
             </div>
+            <div class="mt-6"></div>
         </div>
     </div>
 </body>

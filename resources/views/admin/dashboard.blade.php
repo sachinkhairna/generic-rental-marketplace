@@ -10,7 +10,7 @@
         <div class="bg-gradient-to-r from-red-600 to-red-800 rounded-2xl p-6 text-white shadow-xl">
             <div class="flex items-center justify-between">
                 <div>
-                    <h2 class="text-2xl font-bold">Welcome back, {{ Auth::user()->name }}! 👋</h2>
+                    <h2 class="text-2xl font-bold">Welcome back, {{ Auth::user()->name }}!</h2>
                     <p class="text-red-100 mt-1">Here's what's happening on your platform today.</p>
                 </div>
                 <div class="hidden lg:block text-right">

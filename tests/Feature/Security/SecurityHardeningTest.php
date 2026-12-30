@@ -124,6 +124,8 @@ class SecurityHardeningTest extends TestCase
 
     public function test_csrf_protection_middleware_is_applied_to_web_routes(): void
     {
+        $this->get(route('login'))->assertStatus(200);
+
         $loginRoute = app('router')->getRoutes()->getByName('login');
         $this->assertNotNull($loginRoute);
 

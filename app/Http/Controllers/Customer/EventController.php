@@ -11,36 +11,47 @@ class EventController extends Controller
         $events = [
             [
                 'id' => 1,
-                'name' => 'Grand Wedding Expo 2026',
+                'name' => 'Grand Wedding, Bridal Saree & Jewellery Expo 2026',
                 'category' => 'Wedding',
                 'date' => '2026-11-15',
                 'location' => 'Surat Exhibition Center',
                 'image' => 'wedding-expo.jpg',
                 'is_featured' => true,
-                'price' => 0, // Free entry
-                'description' => 'Meet top wedding planners, decorators, and vendors under one roof.'
+                'price' => 0,
+                'description' => 'Meet Surat bridal couture designers, Banarasi saree stylists, kundan jewellers, and royal mandap planners under one roof.'
             ],
             [
                 'id' => 2,
-                'name' => 'Navratri Garba Night',
+                'name' => 'Campus Fest & College Cultural Program Package',
+                'category' => 'Corporate',
+                'date' => '2026-10-18',
+                'location' => 'Vesu & Athwa Campus Zone, Surat',
+                'image' => 'college-fest.jpg',
+                'is_featured' => true,
+                'price' => 0,
+                'description' => 'Ready-to-book concert DJ line-arrays, LED walls, stage lighting, and wireless mics curated for College Annual & Youth Fests.'
+            ],
+            [
+                'id' => 3,
+                'name' => 'Pastel Baby Shower (Godh Bharai) Theme Showcase',
+                'category' => 'Birthday',
+                'date' => '2026-10-25',
+                'location' => 'Piplod & VIP Road, Surat',
+                'image' => 'baby-shower.jpg',
+                'is_featured' => true,
+                'price' => 0,
+                'description' => 'Floral jhula swings, Oh Baby neon backdrops, pastel drapes, and Silk Maternity Saree + Polki Jewellery styling.'
+            ],
+            [
+                'id' => 4,
+                'name' => 'Navratri Garba Night & Fashion Rental Gala',
                 'category' => 'Festival',
                 'date' => '2026-10-05',
                 'location' => 'Ground, Vesu, Surat',
                 'image' => 'garba.jpg',
                 'is_featured' => true,
                 'price' => 500,
-                'description' => 'Experience the ultimate Garba night with live Dhol and top artists.'
-            ],
-            [
-                'id' => 3,
-                'name' => 'Corporate Tech Summit',
-                'category' => 'Corporate',
-                'date' => '2026-12-10',
-                'location' => 'Mumbai Convention Center',
-                'image' => 'tech-summit.jpg',
-                'is_featured' => false,
-                'price' => 1500,
-                'description' => 'Network with industry leaders and explore new tech trends.'
+                'description' => 'Chaniya choli, oxidized & kundan jewellery rentals, live Dhol, and festival sound lighting combos.'
             ],
         ];
 

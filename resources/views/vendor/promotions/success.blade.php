@@ -26,15 +26,15 @@
                     </div>
                     <div class="flex justify-between">
                         <span class="text-gray-600">Amount Paid:</span>
-                        <span class="font-semibold text-gray-900">₹{{ number_format($amount * 1.18) }}</span>
+                        <span class="font-semibold text-gray-900">₹{{ number_format($totalPaid ?? ($amount * 1.18), 2) }}</span>
                     </div>
                     <div class="flex justify-between">
                         <span class="text-gray-600">Transaction ID:</span>
                         <span class="font-mono font-semibold text-gray-900">{{ $transactionId }}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-gray-600">Activation:</span>
-                        <span class="font-semibold text-green-600">Immediate</span>
+                        <span class="text-gray-600">Status:</span>
+                        <span class="font-semibold text-green-600">{{ ucfirst($adStatus ?? 'pending') }}</span>
                     </div>
                 </div>
             </div>

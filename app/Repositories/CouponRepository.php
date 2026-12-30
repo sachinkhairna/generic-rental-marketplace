@@ -17,16 +17,25 @@ class CouponRepository
 
     public function create(array $data)
     {
-        // Auto-generate code if not provided
-        if (empty($data['code'])) {
-            $data['code'] = strtoupper(substr($data['name'], 0, 3)) . rand(1000, 9999);
+        if (!empty($data['code'])) {
+            $data['code'] = strtoupper(trim($data['code']));
+        } else {
+            do {
+                $prefix = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', substr($data['name'], 0, 3)) ?: 'CPN');
+                $generated = $prefix . rand(1000, 9999);
+            } while (Coupon::where('code', $generated)->exists());
+            $data['code'] = $generated;
         }
+
         return Coupon::create($data);
     }
 
     public function update($id, array $data)
     {
         $coupon = $this->findById($id);
+        if (!empty($data['code'])) {
+            $data['code'] = strtoupper(trim($data['code']));
+        }
         $coupon->update($data);
         return $coupon;
     }

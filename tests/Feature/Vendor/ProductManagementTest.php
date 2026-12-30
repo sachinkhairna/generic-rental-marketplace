@@ -140,4 +140,65 @@ class ProductManagementTest extends TestCase
         $this->get(route('customer.products.show', $pendingProduct->slug))
             ->assertStatus(404);
     }
+
+    public function test_vendor_list_show_edit_and_storage_route_display_uploaded_image_without_admin_approval(): void
+    {
+        $tempRoot = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'rental_test_public_' . uniqid();
+        @mkdir($tempRoot, 0777, true);
+        config(['filesystems.disks.public.root' => $tempRoot]);
+        Storage::forgetDisk('public');
+
+        try {
+            $vendor = $this->createVendor();
+            $category = Category::factory()->create(['is_active' => true]);
+
+            $this->actingAs($vendor)->post(route('vendor.products.store'), [
+                'name' => 'Unapproved Uploaded Saree',
+                'category_id' => $category->id,
+                'rental_type' => 'daily',
+                'price_per_unit' => 1800,
+                'available_quantity' => 2,
+                'description' => 'Bridal silk saree awaiting admin approval.',
+                'images' => [UploadedFile::fake()->image('saree_front.png')],
+            ])->assertRedirect(route('vendor.products.index'));
+
+            $product = Product::where('vendor_id', $vendor->id)
+                ->where('name', 'Unapproved Uploaded Saree')
+                ->firstOrFail();
+
+            $this->assertEquals('pending', $product->status);
+            $images = $product->getImageArray();
+            $this->assertCount(1, $images);
+            $relativePath = $images[0];
+
+            // 1. Vendor table list DataTables JSON includes pending product & real /media image URL
+            $listResponse = $this->actingAs($vendor)->getJson(route('vendor.products.data', [
+                'draw' => 1,
+                'start' => 0,
+                'length' => 10,
+            ]));
+
+            $listResponse->assertStatus(200);
+            $rows = $listResponse->json('data');
+            $this->assertCount(1, $rows);
+            $this->assertStringContainsString('/media/' . $relativePath, $rows[0]['product']);
+            $this->assertStringContainsString('Pending', $rows[0]['status']);
+
+            // 2. Public /media/{path} route serves the uploaded image without approval
+            $this->get('/media/' . $relativePath)->assertStatus(200);
+
+            // 3. Vendor show & edit pages render uploaded image cleanly for pending product
+            $this->actingAs($vendor)
+                ->get(route('vendor.products.show', $product->id))
+                ->assertStatus(200)
+                ->assertSee('/media/' . $relativePath, false);
+
+            $this->actingAs($vendor)
+                ->get(route('vendor.products.edit', $product->id))
+                ->assertStatus(200)
+                ->assertSee('/media/' . $relativePath, false);
+        } finally {
+            \Illuminate\Support\Facades\File::deleteDirectory($tempRoot);
+        }
+    }
 }

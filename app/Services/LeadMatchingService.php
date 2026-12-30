@@ -85,8 +85,9 @@ class LeadMatchingService
     }
 
     // 3. Location Match (20 points)
-    $vendorCity = strtolower($vendor->city ?? '');
-    $leadLocation = strtolower($lead->location);
+    $rawCity = is_object($vendor->city) ? ($vendor->city->name ?? '') : ($vendor->city ?? '');
+    $vendorCity = strtolower((string) $rawCity);
+    $leadLocation = strtolower((string) $lead->location);
 
     if (!empty($vendorCity) && !empty($leadLocation)) {
         if (str_contains($vendorCity, $leadLocation) || str_contains($leadLocation, $vendorCity)) {

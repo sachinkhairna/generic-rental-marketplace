@@ -56,19 +56,27 @@
                     </div>
                     
                     <p class="text-xl font-bold text-gray-900 mb-1">{{ $coupon->formatted_discount }}</p>
-                    <p class="text-xs text-gray-500 mb-3">Min order: ₹{{ number_format($coupon->min_order_amount) }}</p>
+                    <p class="text-xs text-gray-500 mb-1">Min order: ₹{{ number_format($coupon->min_order_amount) }}</p>
+                    <p class="text-xs font-semibold text-purple-700 mb-3">Target: {{ $coupon->target_label }}</p>
                     
                     <div class="mt-4 pt-3 border-t border-gray-200/60 flex justify-between text-xs text-gray-600">
                         <span>Used: <strong class="text-gray-900">{{ $coupon->usage_count }}</strong> / {{ $coupon->usage_limit ?: '∞' }}</span>
                         <span>Expires: <strong class="text-gray-900">{{ \Carbon\Carbon::parse($coupon->expiry_date)->format('d M Y') }}</strong></span>
                     </div>
                     
-                    <div class="mt-2">
+                    <div class="mt-3 flex items-center justify-between">
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium 
                             {{ $coupon->status === 'active' ? 'bg-green-100 text-green-800' : 
                                ($coupon->status === 'scheduled' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800') }}">
                             {{ ucfirst($coupon->status) }}
                         </span>
+                        <form action="{{ route('admin.growth.coupons.toggle', $coupon->id) }}" method="POST">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit" class="text-xs font-semibold {{ $coupon->status === 'active' ? 'text-red-600 hover:underline' : 'text-green-600 hover:underline' }}">
+                                {{ $coupon->status === 'active' ? 'Disable' : 'Activate' }}
+                            </button>
+                        </form>
                     </div>
                 </div>
             @empty

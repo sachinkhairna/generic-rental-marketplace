@@ -101,7 +101,7 @@
         <!-- Current Image Preview (Edit Mode) -->
         @if(isset($campaign) && $campaign->banner_image)
             <div id="current-image-container" class="mb-4 relative inline-block">
-                <img src="{{ asset('storage/' . $campaign->banner_image) }}"
+                <img src="{{ asset('media/' . ltrim($campaign->banner_image, '/')) }}"
                      alt="Current Banner"
                      class="max-w-md h-auto rounded-lg border-2 border-gray-200 shadow-sm">
 

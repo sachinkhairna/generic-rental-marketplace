@@ -15,8 +15,11 @@ class Booking extends Model
         'booking_number',
         'customer_id',
         'vendor_id',
+        'coupon_id',
+        'coupon_code',
         'product_id',
         'rental_type',
+        'order_type',
         'start_date',
         'end_date',
         'quantity',
@@ -25,6 +28,9 @@ class Booking extends Model
         'security_deposit',
         'delivery_charge',
         'platform_fee',
+        'commission_rate_applied',
+        'commission_source',
+        'platform_flat_fee',
         'tax_amount',
         'discount_amount',
         'total_amount',
@@ -54,6 +60,8 @@ class Booking extends Model
         'security_deposit' => 'decimal:2',
         'delivery_charge' => 'decimal:2',
         'platform_fee' => 'decimal:2',
+        'commission_rate_applied' => 'decimal:2',
+        'platform_flat_fee' => 'decimal:2',
         'tax_amount' => 'decimal:2',
         'discount_amount' => 'decimal:2',
         'total_amount' => 'decimal:2',
@@ -74,6 +82,11 @@ class Booking extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class);
     }
         public function scopeForVendor($query, $vendorId)
     {

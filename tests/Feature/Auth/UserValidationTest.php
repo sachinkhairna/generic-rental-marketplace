@@ -91,4 +91,41 @@ class UserValidationTest extends TestCase
             'email' => 'nobody@example.com',
         ])->assertSessionHasErrors('email');
     }
+
+    public function test_vendor_registration_requires_valid_bank_details(): void
+    {
+        Mail::fake();
+        $this->seedRoles();
+
+        $this->post('/register', [
+            'name' => 'Seller Without Bank',
+            'email' => 'nobank@example.com',
+            'password' => 'Secret1234',
+            'password_confirmation' => 'Secret1234',
+            'role' => 'vendor',
+        ])->assertSessionHasErrors([
+            'bank_account_holder',
+            'bank_name',
+            'bank_account_number',
+            'bank_ifsc_code',
+        ]);
+
+        $this->post('/register', [
+            'name' => 'Seller Bad IFSC',
+            'email' => 'badifsc@example.com',
+            'password' => 'Secret1234',
+            'password_confirmation' => 'Secret1234',
+            'role' => 'vendor',
+            'bank_account_holder' => 'Bad IFSC Co',
+            'bank_name' => 'SBI',
+            'bank_account_number' => '123',
+            'bank_ifsc_code' => 'INVALID',
+        ])->assertSessionHasErrors([
+            'bank_account_number',
+            'bank_ifsc_code',
+        ]);
+
+        $this->assertDatabaseMissing('users', ['email' => 'nobank@example.com']);
+        $this->assertDatabaseMissing('users', ['email' => 'badifsc@example.com']);
+    }
 }

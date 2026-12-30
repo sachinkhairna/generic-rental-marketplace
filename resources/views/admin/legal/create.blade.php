@@ -205,7 +205,7 @@
 
                     {{-- Help --}}
                     <div class="card bg-blue-50 border-blue-200">
-                        <h4 class="font-semibold text-blue-900 mb-2">💡 Tips</h4>
+                        <h4 class="font-semibold text-blue-900 mb-2">Tips</h4>
                         <ul class="text-sm text-blue-800 space-y-1">
                             <li>• Keep titles under 60 characters</li>
                             <li>• Use descriptive meta descriptions</li>

@@ -5,6 +5,12 @@
 
 @section('content')
     <div class="space-y-6">
+        @if(session('success'))
+            <div class="bg-green-50 border-l-4 border-green-500 p-4 rounded-r-lg">
+                <p class="text-sm font-medium text-green-800">{{ session('success') }}</p>
+            </div>
+        @endif
+
         {{-- Stats --}}
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div class="card bg-purple-50 border-purple-200">
@@ -71,7 +77,15 @@
                                         {{ ucfirst($ad->status) }}
                                     </span>
                                 </td>
-                                <td class="px-6 py-4 text-right text-sm space-x-2">
+                                <td class="px-6 py-4 text-right text-sm space-x-2 whitespace-nowrap">
+                                    @if($ad->status === 'pending')
+                                        <form action="{{ route('admin.advertisements.approve', $ad->id) }}" method="POST" class="inline">
+                                            @csrf
+                                            <button type="submit" class="px-2.5 py-1 bg-green-100 text-green-700 hover:bg-green-200 rounded text-xs font-semibold">Approve</button>
+                                        </form>
+                                        <button type="button" onclick="openAdRejectModal({{ $ad->id }}, '{{ addslashes($ad->title) }}')"
+                                            class="px-2.5 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded text-xs font-semibold">Reject</button>
+                                    @endif
                                     <a href="{{ route('admin.advertisements.edit', $ad->id) }}" class="text-blue-600 hover:text-blue-900" title="Edit">
                                         <svg class="w-5 h-5 inline" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                                     </a>
@@ -94,4 +108,34 @@
             </div>
         </div>
     </div>
+
+    {{-- Ad Reject Modal --}}
+    <div id="adRejectModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
+                <h3 class="text-lg font-bold text-gray-900">Reject Advertisement</h3>
+                <button type="button" onclick="document.getElementById('adRejectModal').classList.add('hidden')" class="text-gray-400 hover:text-gray-700 text-2xl">&times;</button>
+            </div>
+            <form id="adRejectForm" method="POST" class="p-6 space-y-4">
+                @csrf
+                <p id="adRejectTitle" class="text-sm text-gray-600"></p>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Rejection Reason *</label>
+                    <textarea name="rejection_reason" rows="3" required minlength="5" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="Reason for rejection..."></textarea>
+                </div>
+                <div class="flex justify-end gap-3 pt-3 border-t border-gray-100">
+                    <button type="button" onclick="document.getElementById('adRejectModal').classList.add('hidden')" class="btn-secondary">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-red-600 text-white rounded-lg text-sm font-semibold hover:bg-red-700">Reject Ad</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openAdRejectModal(id, title) {
+            document.getElementById('adRejectForm').action = `/admin/advertisements/${id}/reject`;
+            document.getElementById('adRejectTitle').textContent = `Rejecting: ${title}`;
+            document.getElementById('adRejectModal').classList.remove('hidden');
+        }
+    </script>
 @endsection

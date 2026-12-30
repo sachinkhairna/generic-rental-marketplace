@@ -4,17 +4,30 @@
 
 @section('content')
     <div class="max-w-7xl mx-auto px-4 py-8">
-        <div class="flex items-center justify-between mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div>
                 <h1 class="text-2xl font-bold text-gray-900">Matching Customer Requirements</h1>
                 <p class="text-sm text-gray-500 mt-1">Submit quotes to customers who need your services</p>
             </div>
-            <div class="bg-blue-50 px-4 py-2 rounded-lg">
-                <p class="text-sm text-blue-800 font-semibold">
-                    💡 Tip: Higher match score = Better chance of winning the job
-                </p>
-            </div>
+            @if (isset($planState))
+                <div class="px-4 py-2 rounded-lg {{ $planState['can_submit_lead_quote'] ? 'bg-blue-50 text-blue-800' : 'bg-red-50 text-red-800' }}">
+                    <p class="text-sm font-semibold">
+                        {{ $planState['plan_name'] }} Plan Quotes: {{ $planState['monthly_quotes_count'] }} / {{ $planState['max_leads_per_month'] ?? 'Unlimited' }} this month
+                    </p>
+                </div>
+            @endif
         </div>
+
+        @if (isset($planState) && !$planState['can_submit_lead_quote'])
+            <div class="mb-6 p-4 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg flex items-center justify-between gap-4">
+                <p class="text-sm text-amber-900 font-medium">
+                    {{ $planState['is_suspended'] ? 'Your subscription is suspended. Submitting new quotes is disabled.' : 'You have reached your monthly quote limit for this plan.' }}
+                </p>
+                <a href="{{ route('vendor.subscription.index') }}" class="text-sm font-bold text-amber-800 hover:underline whitespace-nowrap">
+                    Upgrade Plan →
+                </a>
+            </div>
+        @endif
 
         @if($leads->count() > 0)
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">

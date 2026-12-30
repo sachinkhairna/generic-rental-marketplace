@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-gray-50">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-gray-50">
 
 <head>
     <meta charset="UTF-8">
@@ -29,15 +29,16 @@
             border-radius: 4px;
         }
     </style>
+    @include('partials.select2-head')
 </head>
 
-<body class="h-full font-sans antialiased text-gray-900">
+<body class="h-full overflow-hidden font-sans antialiased text-gray-900">
 
     <div class="flex h-screen overflow-hidden">
 
         <!-- ==================== SIDEBAR ==================== -->
         <aside id="sidebar"
-            class="hidden md:flex md:flex-col w-64 bg-slate-900 text-white transition-all duration-300">
+            class="hidden md:flex md:flex-col w-64 shrink-0 bg-slate-900 text-white transition-all duration-300">
             <!-- Brand Logo -->
             <div class="flex items-center justify-center h-16 border-b border-slate-800">
                 <a href="{{ route('vendor.dashboard') }}" class="flex items-center space-x-2">
@@ -58,7 +59,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                     </svg>
-                    Dashboard
+                    {{ __('Dashboard') }}
                 </a>
 
                 <a href="{{ route('vendor.products.index') }}"
@@ -67,7 +68,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                     </svg>
-                    Products & Inventory
+                    {{ __('Products & Inventory') }}
                 </a>
                 <a href="{{ route('vendor.leads.index') }}"
                     class="flex items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors {{ request()->routeIs('vendor.leads.*') ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-800 hover:text-white' }}">
@@ -75,11 +76,15 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                     </svg>
-                    <span class="flex-1">Customer Requirements</span>
+                    <span class="flex-1">{{ __('Customer Requirements') }}</span>
 
                     @php
-                        // Counts active leads (you can refine this later to only count leads matching this specific vendor)
-                        $newLeads = \App\Models\Lead::where('status', 'active')->count();
+                        $newLeads = \Illuminate\Support\Facades\Schema::hasTable('leads')
+                            ? \App\Models\Lead::where('status', 'active')->where('moderation_status', 'approved')->count()
+                            : 0;
+                        $vendorBookingNavCount = \Illuminate\Support\Facades\Schema::hasTable('bookings')
+                            ? \App\Models\Booking::where('vendor_id', auth()->id())->whereIn('status', ['pending', 'confirmed', 'active'])->count()
+                            : 0;
                     @endphp
 
                     @if ($newLeads > 0)
@@ -94,8 +99,10 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    Bookings
-                    <span class="ml-auto bg-blue-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">3</span>
+                    {{ __('Bookings') }}
+                    @if ($vendorBookingNavCount > 0)
+                        <span class="ml-auto bg-blue-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">{{ $vendorBookingNavCount }}</span>
+                    @endif
                 </a>
                 <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Business</p>
 
@@ -106,7 +113,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
-                    Customers (CRM)
+                    {{ __('Customers (CRM)') }}
                     @if (request()->routeIs('vendor.customers.*'))
                         <span
                             class="ml-auto bg-white/20 text-white text-xs font-bold px-2 py-0.5 rounded-full">CRM</span>
@@ -120,7 +127,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                     </svg>
-                    Analytics & Reports
+                    {{ __('Analytics & Reports') }}
                 </a>
 
                 {{-- Payouts & Wallet --}}
@@ -130,7 +137,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
-                    Payouts & Wallet
+                    {{ __('Payouts & Wallet') }}
                 </a>
                 <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mt-6 mb-2">Growth &
                     Marketing</p>
@@ -141,9 +148,9 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z" />
                     </svg>
-                    Promotions & Ads
+                    {{ __('Promotions & Ads') }}
                 </a>
-                <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mt-6 mb-2">Settings</p>
+                <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mt-6 mb-2">{{ __('Settings') }}</p>
 
                 {{-- Business Profile --}}
                 <a href="{{ route('vendor.profile.edit') }}"
@@ -155,7 +162,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
-                    Business Profile
+                    {{ __('Business Profile') }}
                 </a>
 
                 {{-- Subscription/Plans (Optional - for upgrade flow) --}}
@@ -166,10 +173,20 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M13 10V3L4 14h7v7l9-11h-7z" />
                     </svg>
-                    Subscription & Plans
-                    @if (auth()->user()->vendor?->subscription_plan === 'free')
-                        <span
-                            class="ml-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">Upgrade</span>
+                    {{ __('Subscription & Plans') }}
+                    @php
+                        $sidebarPlanState = app(\App\Services\PlanQuotaService::class)->getVendorPlanState(auth()->user());
+                    @endphp
+                    @if ($sidebarPlanState['is_suspended'])
+                        <span class="ml-auto bg-red-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">Suspended</span>
+                    @elseif ($sidebarPlanState['status'] === 'pending_payment')
+                        <span class="ml-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">Pay Now</span>
+                    @elseif ($sidebarPlanState['is_trial'])
+                        <span class="ml-auto bg-emerald-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">Trial</span>
+                    @elseif ($sidebarPlanState['status'] === 'expired')
+                        <span class="ml-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">Expired</span>
+                    @elseif ($sidebarPlanState['plan_slug'] === 'free')
+                        <span class="ml-auto bg-amber-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">Upgrade</span>
                     @endif
                 </a>
                 {{-- <p class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mt-6 mb-2">Business</p>
@@ -215,11 +232,11 @@
         </aside>
 
         <!-- ==================== MAIN CONTENT ==================== -->
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
 
             <!-- Top Header -->
             <header
-                class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-30">
+                class="bg-white border-b border-gray-200 h-16 shrink-0 flex items-center justify-between px-4 sm:px-6 lg:px-8 z-30">
 
                 <!-- Left: Mobile Menu & Search -->
                 <div class="flex items-center flex-1">
@@ -242,13 +259,14 @@
                             </div>
                             <input type="text"
                                 class="block w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg leading-5 bg-gray-50 placeholder-gray-500 focus:outline-none focus:placeholder-gray-400 focus:ring-1 focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                                placeholder="Search products, bookings, or customers...">
+                                placeholder="{{ __('Search products, bookings, or customers...') }}">
                         </div>
                     </div>
                 </div>
 
-                <!-- Right: Notifications & Profile -->
-                <div class="flex items-center space-x-4">
+                <!-- Right: Language Switcher, Notifications & Profile -->
+                <div class="flex items-center space-x-3">
+                    @include('partials.language-switcher', ['variant' => 'light'])
                     <!-- Notifications -->
                     <button class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none">
                         <span
@@ -280,17 +298,16 @@
                                 <p class="text-sm font-medium text-gray-900 truncate">{{ Auth::user()->email }}</p>
                             </div>
                             <a href="{{ route('vendor.profile.edit') }}"
-                                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Your Profile</a>
+                                class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">{{ __('Your Profile') }}</a>
                             <a href="{{ route('vendor.settings.index') }}"
                                 class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                Settings
+                                {{ __('Settings') }}
                             </a>
                             <div class="border-t border-gray-100"></div>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button type="submit"
-                                    class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">Sign
-                                    out</button>
+                                    class="block w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">{{ __('Sign out') }}</button>
                             </form>
                         </div>
                     </div>
@@ -298,7 +315,7 @@
             </header>
 
             <!-- Page Content Area -->
-            <main class="flex-1 overflow-y-auto bg-gray-50 p-4 sm:p-6 lg:p-8">
+            <main class="relative flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-gray-50 p-4 sm:p-6 lg:p-8">
 
                 <!-- Page Header / Breadcrumbs -->
                 <div class="mb-6">
@@ -386,6 +403,7 @@
         });
     </script>
     @stack('scripts')
+    @include('partials.select2-scripts')
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 </body>
 

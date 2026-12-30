@@ -12,13 +12,36 @@
                 <h2 class="text-2xl font-bold text-gray-900">Product Inventory</h2>
                 <p class="text-sm text-gray-500">Manage and track all your rental listings.</p>
             </div>
-            <a href="{{ route('vendor.products.create') }}" class="btn-primary inline-flex items-center justify-center">
-                <svg class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                </svg>
-                Add New Product
-            </a>
+            @if (isset($planState) && !$planState['can_create_product'])
+                <a href="{{ route('vendor.subscription.index') }}" class="btn-primary bg-amber-600 hover:bg-amber-700 inline-flex items-center justify-center">
+                    {{ $planState['is_suspended'] ? 'Subscription Suspended — View Status' : 'Limit Reached — Upgrade Plan' }}
+                </a>
+            @else
+                <a href="{{ route('vendor.products.create') }}" class="btn-primary inline-flex items-center justify-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add New Product
+                </a>
+            @endif
         </div>
+
+        @if (isset($planState))
+            <div class="card p-4 border-l-4 {{ $planState['is_suspended'] ? 'border-red-500 bg-red-50/40' : (!$planState['can_create_product'] ? 'border-amber-500 bg-amber-50/40' : 'border-blue-500') }}">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
+                    <div>
+                        <span class="font-bold text-gray-900">{{ $planState['plan_name'] }} Plan</span>
+                        <span class="text-gray-600 ml-2">
+                            Listings Used: <strong>{{ $planState['products_count'] }} / {{ $planState['max_products'] ?? 'Unlimited' }}</strong>
+                            • Featured Slots: <strong>{{ $planState['featured_count'] }} / {{ $planState['max_featured_products'] }}</strong>
+                        </span>
+                    </div>
+                    <a href="{{ route('vendor.subscription.index') }}" class="text-xs font-semibold text-blue-600 hover:underline">
+                        Change / Upgrade Plan →
+                    </a>
+                </div>
+            </div>
+        @endif
 
         <!-- Filtration Bar -->
         <div class="card p-4">
@@ -105,9 +128,6 @@
     </div>
 
     @push('scripts')
-        <!-- jQuery (MUST load before DataTables) -->
-        <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
         <!-- DataTables CSS -->
         <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
         <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.4.0/css/responsive.dataTables.min.css">

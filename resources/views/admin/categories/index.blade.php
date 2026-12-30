@@ -93,7 +93,7 @@
                 <table id="categoriesTable" class="min-w-full">
                     <thead class="bg-gradient-to-r from-gray-50 to-gray-100">
                         <tr>
-                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Icon</th>
+                            <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Image</th>
                             <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Category Name</th>
                             <th class="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider">Parent</th>
                             <th class="px-6 py-4 text-center text-xs font-bold text-gray-700 uppercase tracking-wider">Products</th>
@@ -125,9 +125,6 @@
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/responsive/2.4.0/css/responsive.dataTables.min.css">
     
-    <!-- jQuery -->
-    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-    
     <!-- DataTables JS -->
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/responsive/2.4.0/js/dataTables.responsive.min.js"></script>
@@ -155,16 +152,18 @@
                 },
                 columns: [
                     { 
-                        data: 'icon', 
-                        name: 'icon', 
+                        data: 'image_url', 
+                        name: 'image', 
                         orderable: false, 
                         searchable: false,
                         className: 'px-6 py-4',
-                        render: function(data) {
-                            if (data) {
-                                return `<div class="w-12 h-12 bg-gradient-to-br from-blue-100 to-purple-100 rounded-xl flex items-center justify-center text-2xl shadow-sm">${data}</div>`;
-                            }
-                            return `<div class="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center text-gray-400">-</div>`;
+                        render: function(data, type, row) {
+                            const fallback = 'https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=200&h=200&fit=crop';
+                            const src = data || fallback;
+                            const alt = (row.name || 'Category').replace(/"/g, '&quot;');
+                            return `<div class="w-14 h-14 rounded-xl overflow-hidden bg-gray-100 border border-gray-200 shadow-sm shrink-0">
+                                <img src="${src}" alt="${alt}" loading="lazy" onerror="this.src='${fallback}'" class="w-full h-full object-cover">
+                            </div>`;
                         }
                     },
                     { 

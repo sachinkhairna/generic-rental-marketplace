@@ -33,10 +33,7 @@
                 <div class="divide-y divide-gray-100">
                     @foreach($bookings as $booking)
                         @php
-                            $images = $booking->product && $booking->product->images
-                                ? (is_string($booking->product->images) ? json_decode($booking->product->images, true) : $booking->product->images)
-                                : [];
-                            $imageUrl = !empty($images) ? asset('storage/' . $images[0]) : null;
+                            $imageUrl = $booking->product?->first_image_url;
 
                             $statusColors = [
                                 'pending' => 'bg-amber-100 text-amber-800',

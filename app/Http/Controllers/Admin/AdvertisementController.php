@@ -2,11 +2,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Advertisement;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
 use App\Services\AdvertisementService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class AdvertisementController extends Controller
 {
@@ -81,6 +83,35 @@ class AdvertisementController extends Controller
     public function destroy($id)
     {
         $this->adService->delete($id);
+        Cache::forget('homepage_data');
         return redirect()->route('admin.advertisements.index')->with('success', 'Advertisement deleted successfully.');
+    }
+
+    public function approve($id)
+    {
+        $ad = Advertisement::findOrFail($id);
+        $ad->update([
+            'status' => 'active',
+            'rejection_reason' => null,
+        ]);
+        Cache::forget('homepage_data');
+
+        return back()->with('success', "Advertisement \"{$ad->title}\" approved and activated.");
+    }
+
+    public function reject(Request $request, $id)
+    {
+        $request->validate([
+            'rejection_reason' => 'required|string|min:5|max:500',
+        ]);
+
+        $ad = Advertisement::findOrFail($id);
+        $ad->update([
+            'status' => 'rejected',
+            'rejection_reason' => $request->rejection_reason,
+        ]);
+        Cache::forget('homepage_data');
+
+        return back()->with('success', "Advertisement \"{$ad->title}\" rejected.");
     }
 }

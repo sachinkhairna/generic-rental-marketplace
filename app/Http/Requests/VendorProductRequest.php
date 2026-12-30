@@ -18,8 +18,12 @@ class VendorProductRequest extends FormRequest
         return [
             'name' => 'required|string|max:255',
             'category_id' => 'required|exists:categories,id',
+            'subcategory_id' => 'nullable|exists:categories,id',
             'rental_type' => 'required|in:hourly,daily,weekly,monthly,event_based',
+            'listing_type' => 'nullable|in:rent,buy,both',
             'price_per_unit' => 'required|numeric|min:0',
+            'original_price' => 'nullable|numeric|min:0',
+            'sale_price' => 'nullable|numeric|min:0',
             'security_deposit' => 'nullable|numeric|min:0',
             'available_quantity' => 'required|integer|min:1',
             'description' => 'required|string',
@@ -29,6 +33,14 @@ class VendorProductRequest extends FormRequest
             'delete_images' => 'nullable|array',
             'delete_images.*' => 'string',
             'is_featured' => 'nullable|boolean',
+            'combo_tag' => 'nullable|string|max:80',
+            'is_property' => 'nullable|boolean',
+            'property_type' => 'nullable|string|max:80',
+            'bhk' => 'nullable|string|max:50',
+            'area_sqft' => 'nullable|integer|min:50|max:500000',
+            'furnishing' => 'nullable|string|max:60',
+            'property_city' => 'nullable|string|max:100',
+            'property_locality' => 'nullable|string|max:150',
         ];
     }
 

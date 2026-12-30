@@ -3,40 +3,6 @@
     @method('PUT')
 @endif
 
-<!-- jQuery (MUST load before Select2) -->
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-
-<!-- Select2 CSS -->
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-
-<style>
-    /* Make Select2 match Tailwind input styling */
-    .select2-container .select2-selection--single {
-        height: 42px !important;
-        border: 1px solid #d1d5db !important;
-        border-radius: 0.5rem !important;
-        display: flex !important;
-        align-items: center !important;
-        background-color: white !important;
-    }
-    .select2-container--default .select2-selection--single .select2-selection__rendered {
-        line-height: 42px !important;
-        padding-left: 1rem !important;
-        color: #111827 !important;
-    }
-    .select2-container--default .select2-selection--single .select2-selection__arrow {
-        height: 40px !important;
-    }
-    .select2-container--default.select2-container--focus .select2-selection--single {
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2) !important;
-    }
-    .select2-dropdown {
-        border-radius: 0.5rem !important;
-        border: 1px solid #d1d5db !important;
-    }
-</style>
-
 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
     <div class="md:col-span-2">
         <label class="block text-sm font-medium text-gray-700 mb-1">Full Name <span class="text-red-500">*</span></label>
@@ -97,9 +63,6 @@
     </div>
 </div>
 
-<!-- Select2 JS -->
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
 <script>
     // Pass cities data grouped by state_id to JavaScript
     const citiesData = @json($cities->groupBy('state_id'));
@@ -133,6 +96,7 @@
             $citySelect.select2({
                 placeholder: 'Select City',
                 allowClear: true,
+                minimumResultsForSearch: 0,
                 width: '100%'
             });
 
@@ -146,6 +110,7 @@
         $('#state_id').select2({
             placeholder: 'Select State',
             allowClear: true,
+            minimumResultsForSearch: 0,
             width: '100%'
         });
 
@@ -153,6 +118,7 @@
         $('#city_id').select2({
             placeholder: 'Select City',
             allowClear: true,
+            minimumResultsForSearch: 0,
             width: '100%'
         });
 

@@ -15,7 +15,7 @@
             <div class="relative z-10">
                 <div class="flex items-center justify-between">
                     <div>
-                        <h1 class="text-3xl font-bold mb-2">Welcome back, {{ Auth::user()->name }}! 👋</h1>
+                        <h1 class="text-3xl font-bold mb-2">Welcome back, {{ Auth::user()->name }}!</h1>
                         <p class="text-blue-100 text-lg">Here's what's happening with your business today.</p>
                     </div>
                     <div class="hidden lg:block">
@@ -28,28 +28,70 @@
             </div>
         </div>
 
-        {{-- Alert Banner --}}
-        @if (isset($alerts))
-            <div
-                class="mt-6 bg-amber-50 border-l-4 border-amber-400 p-4 rounded-r-xl shadow-sm animate-fade-in-up delay-100">
-                <div class="flex items-start">
-                    <svg class="h-6 w-6 text-amber-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                        <path fill-rule="evenodd"
-                            d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
-                            clip-rule="evenodd" />
-                    </svg>
-                    <div class="ml-3 flex-1">
-                        <p class="text-sm font-medium text-amber-800">{{ $alerts['message'] }}</p>
-                        <a href="{{ route('vendor.subscription.index') }}"
-                            class="mt-2 inline-flex items-center text-sm font-semibold text-amber-700 hover:text-amber-900 transition group">
-                            Upgrade Now
-                            <svg class="w-4 h-4 ml-1 transform group-hover:translate-x-1 transition" fill="none"
-                                viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                            </svg>
-                        </a>
+        {{-- Plan Account Status & Usage Bar --}}
+        @if (isset($planState))
+            @php
+                $statusBadgeColors = [
+                    'active' => 'bg-green-100 text-green-800',
+                    'trialing' => 'bg-emerald-100 text-emerald-800',
+                    'suspended' => 'bg-red-100 text-red-800',
+                    'plan_suspended' => 'bg-amber-100 text-amber-800',
+                    'pending_payment' => 'bg-amber-100 text-amber-800',
+                    'expired' => 'bg-gray-100 text-gray-800',
+                    'free' => 'bg-blue-100 text-blue-800',
+                ];
+            @endphp
+            <div class="mt-6 card border-l-4 {{ $planState['is_suspended'] ? 'border-red-500 bg-red-50/40' : 'border-blue-500' }}">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <span class="text-sm font-bold text-gray-900">Account Plan: {{ $planState['plan_name'] }}</span>
+                        <span class="px-2.5 py-0.5 text-xs font-bold rounded-full {{ $statusBadgeColors[$planState['status']] ?? 'bg-gray-100 text-gray-800' }}">
+                            {{ ucfirst(str_replace('_', ' ', $planState['status'])) }}
+                        </span>
+                        @if ($planState['expires_at'])
+                            <span class="text-xs text-gray-500">Valid till {{ $planState['expires_at'] }}</span>
+                        @endif
                     </div>
+                    <div class="flex flex-wrap items-center gap-4 text-xs text-gray-700">
+                        <span>Products: <strong>{{ $planState['products_count'] }} / {{ $planState['max_products'] ?? '∞' }}</strong></span>
+                        <span>Lead Quotes (mo): <strong>{{ $planState['monthly_quotes_count'] }} / {{ $planState['max_leads_per_month'] ?? '∞' }}</strong></span>
+                        <span>Commission: <strong>{{ $planState['commission_rate'] }}%</strong>
+                            @if (!empty($planState['is_commission_override']))
+                                <span class="ml-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">{{ $planState['commission_label'] }}</span>
+                            @elseif (!empty($planState['flat_platform_charge']) && $planState['flat_platform_charge'] > 0)
+                                <span class="ml-1 text-amber-700 font-semibold">(+ ₹{{ number_format($planState['flat_platform_charge']) }} flat fee)</span>
+                            @endif
+                        </span>
+                        <a href="{{ route('vendor.subscription.index') }}" class="text-blue-600 hover:text-blue-800 font-semibold">Manage Plan →</a>
+                    </div>
+                </div>
+            </div>
+        @endif
+
+        {{-- Alert Banner --}}
+        @if (isset($alerts) && $alerts)
+            @php
+                $isDanger = ($alerts['type'] ?? '') === 'danger';
+                $isInfo = ($alerts['type'] ?? '') === 'info';
+                $boxClass = $isDanger
+                    ? 'bg-red-50 border-red-500 text-red-900'
+                    : ($isInfo ? 'bg-emerald-50 border-emerald-500 text-emerald-900' : 'bg-amber-50 border-amber-400 text-amber-900');
+                $ctaClass = $isDanger
+                    ? 'text-red-700 hover:text-red-900'
+                    : ($isInfo ? 'text-emerald-700 hover:text-emerald-900' : 'text-amber-700 hover:text-amber-900');
+            @endphp
+            <div class="mt-4 border-l-4 p-4 rounded-r-xl shadow-sm animate-fade-in-up delay-100 {{ $boxClass }}">
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        @if (!empty($alerts['title']))
+                            <p class="text-sm font-bold">{{ $alerts['title'] }}</p>
+                        @endif
+                        <p class="text-sm mt-0.5">{{ $alerts['message'] }}</p>
+                    </div>
+                    <a href="{{ $alerts['cta_url'] ?? route('vendor.subscription.index') }}"
+                        class="inline-flex items-center text-sm font-semibold whitespace-nowrap {{ $ctaClass }}">
+                        {{ $alerts['cta_text'] ?? 'Manage Plan' }} →
+                    </a>
                 </div>
             </div>
         @endif
@@ -147,8 +189,8 @@
                 </div>
                 <div class="ml-4">
                     <p class="text-sm font-medium text-gray-500">Net Payout</p>
-                    <p class="text-3xl font-bold text-emerald-600">{{ number_format($stats['net_payout']) }}</p>
-                    <p class="text-xs text-gray-500 mt-1">After 15% platform fee</p>
+                    <p class="text-3xl font-bold text-emerald-600">₹{{ number_format($stats['net_payout']) }}</p>
+                    <p class="text-xs text-gray-500 mt-1">After {{ $stats['commission_rate'] ?? 15 }}% platform fee</p>
                 </div>
             </div>
         </div>
@@ -233,15 +275,14 @@
                                             ];
                                             $statusIcons = [
                                                 'pending' => '',
-                                                'confirmed' => '✅',
-                                                'active' => '🔵',
-                                                'completed' => '✔️',
-                                                'cancelled' => '❌',
+                                                'confirmed' => '',
+                                                'active' => '',
+                                                'completed' => '',
+                                                'cancelled' => '',
                                             ];
                                         @endphp
                                         <span
                                             class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border {{ $statusStyles[$booking['status']] ?? 'bg-gray-100 text-gray-700' }}">
-                                            <span class="mr-1.5">{{ $statusIcons[$booking['status']] ?? '•' }}</span>
                                             {{ ucfirst($booking['status']) }}
                                         </span>
                                     </td>
@@ -339,13 +380,17 @@
                             ['from-blue-400', 'to-blue-600'],
                             ['from-purple-400', 'to-purple-600'],
                             ['from-emerald-400', 'to-emerald-600'],
+                            ['from-amber-400', 'to-orange-600'],
                         ];
                     @endphp
                     @foreach ($topProducts as $index => $product)
+                        @php
+                            $gradient = $gradientColors[$loop->index % count($gradientColors)];
+                        @endphp
                         <div class="group flex items-start p-3 rounded-xl hover:bg-gray-50 transition cursor-pointer">
                             <div
-                                class="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br {{ $gradientColors[$index][0] }} {{ $gradientColors[$index][1] }} flex items-center justify-center text-white font-bold text-sm">
-                                {{ $index + 1 }}
+                                class="flex-shrink-0 w-10 h-10 rounded-lg bg-gradient-to-br {{ $gradient[0] }} {{ $gradient[1] }} flex items-center justify-center text-white font-bold text-sm">
+                                {{ $loop->iteration }}
                             </div>
                             <div class="ml-3 flex-1 min-w-0">
                                 <p class="text-sm font-semibold text-gray-900 group-hover:text-blue-600 transition">
@@ -397,7 +442,7 @@
                             class="text-sm font-bold text-gray-900">₹{{ number_format($stats['monthly_revenue']) }}</span>
                     </div>
                     <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
-                        <span class="text-sm text-gray-600">Platform Fee (15%)</span>
+                        <span class="text-sm text-gray-600">Platform Fee ({{ $stats['commission_rate'] ?? 15 }}%)</span>
                         <span
                             class="text-sm font-bold text-red-600">-₹{{ number_format($stats['platform_commission']) }}</span>
                     </div>

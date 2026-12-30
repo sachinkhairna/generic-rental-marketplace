@@ -27,11 +27,11 @@
         <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">Category <span
                     class="text-red-500">*</span></label>
-            <select name="category_id" required
+            <select name="category_id" id="product_category_id" required
                 class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none @error('category_id') border-red-500 @enderror">
                 <option value="">Select a category</option>
                 @foreach ($categories as $category)
-                    <option value="{{ $category->id }}"
+                    <option value="{{ $category->id }}" data-slug="{{ $category->slug }}"
                         {{ old('category_id', $product->category_id ?? '') == $category->id ? 'selected' : '' }}>
                         {{ $category->name }}
                     </option>
@@ -58,6 +58,27 @@
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
         </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Listing Mode (Rent / Buy)</label>
+            <select name="listing_type"
+                class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                <option value="rent" {{ old('listing_type', $product->listing_type ?? 'rent') === 'rent' ? 'selected' : '' }}>Rent Only</option>
+                <option value="buy" {{ old('listing_type', $product->listing_type ?? 'rent') === 'buy' ? 'selected' : '' }}>Buy / Sell Only</option>
+                <option value="both" {{ old('listing_type', $product->listing_type ?? 'rent') === 'both' ? 'selected' : '' }}>Both Rent & Buy</option>
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Program Combo Tag (Optional)</label>
+            <select name="combo_tag"
+                class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                <option value="">None (Standard Listing)</option>
+                @foreach (['College Program', 'Baby Shower', 'Ladies Fashion Combo', 'Wedding Combo'] as $combo)
+                    <option value="{{ $combo }}" {{ old('combo_tag', $product->combo_tag ?? '') === $combo ? 'selected' : '' }}>{{ $combo }}</option>
+                @endforeach
+            </select>
+        </div>
     </div>
 </div>
 
@@ -70,9 +91,9 @@
         </svg>
         Pricing & Inventory
     </h3>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Price per Unit () <span
+            <label class="block text-sm font-medium text-gray-700 mb-1">Offer Price (₹) <span
                     class="text-red-500">*</span></label>
             <input type="number" name="price_per_unit"
                 value="{{ old('price_per_unit', $product->price_per_unit ?? '') }}" required step="0.01"
@@ -80,6 +101,20 @@
             @error('price_per_unit')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Original Price / MRP (₹)</label>
+            <input type="number" name="original_price"
+                value="{{ old('original_price', $product->original_price ?? '') }}" step="0.01" placeholder="Optional strike-through price"
+                class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Buy / Sale Price (₹)</label>
+            <input type="number" name="sale_price"
+                value="{{ old('sale_price', $product->sale_price ?? '') }}" step="0.01" placeholder="For Buy / Both"
+                class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
         </div>
 
         <div>
@@ -101,6 +136,80 @@
             @error('available_quantity')
                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
             @enderror
+        </div>
+    </div>
+</div>
+
+<!-- Property Rental Specific Details -->
+@php
+    $isPropertyChecked = old('is_property', $product->is_property ?? false);
+@endphp
+<div class="card p-6 mb-6 border-l-4 border-indigo-500">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+            <h3 class="text-lg font-semibold text-gray-900 flex items-center gap-2">
+                Property Rent Details
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">Fill this section when listing apartments, villas, wedding party plots, halls, or shops for rent.</p>
+        </div>
+        <label class="inline-flex items-center gap-2 cursor-pointer bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">
+            <input type="checkbox" name="is_property" id="is_property_toggle" value="1"
+                {{ $isPropertyChecked ? 'checked' : '' }}
+                class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+            <span class="text-sm font-semibold text-indigo-900">Property Rental Listing</span>
+        </label>
+    </div>
+
+    <div id="propertyFieldsGrid" class="{{ $isPropertyChecked ? '' : 'hidden' }} grid grid-cols-1 md:grid-cols-3 gap-5 pt-2 border-t border-gray-100">
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Property Type</label>
+            <select name="property_type" class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg">
+                <option value="">Select Property Type</option>
+                @foreach (['Apartment / Flat', 'Villa / Bungalow', 'Wedding Party Plot / Venue', 'Banquet Hall', 'Commercial Shop / Office', 'Warehouse / Godown', 'Farmhouse'] as $ptype)
+                    <option value="{{ $ptype }}" {{ old('property_type', $product->property_type ?? '') === $ptype ? 'selected' : '' }}>{{ $ptype }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Configuration / Capacity</label>
+            <select name="bhk" class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg">
+                <option value="">Select Config</option>
+                @foreach (['1 RK', '1 BHK', '2 BHK', '3 BHK', '4+ BHK', '500+ Guests Lawn', 'Commercial Space'] as $bhkOpt)
+                    <option value="{{ $bhkOpt }}" {{ old('bhk', $product->bhk ?? '') === $bhkOpt ? 'selected' : '' }}>{{ $bhkOpt }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Carpet Area (Sq.Ft)</label>
+            <input type="number" name="area_sqft" min="50" value="{{ old('area_sqft', $product->area_sqft ?? '') }}"
+                placeholder="e.g., 1450"
+                class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Furnishing Status</label>
+            <select name="furnishing" class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg">
+                <option value="">Select Furnishing</option>
+                @foreach (['Fully Furnished', 'Semi-Furnished', 'Unfurnished'] as $furn)
+                    <option value="{{ $furn }}" {{ old('furnishing', $product->furnishing ?? '') === $furn ? 'selected' : '' }}>{{ $furn }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Property City</label>
+            <input type="text" name="property_city" value="{{ old('property_city', $product->property_city ?? 'Surat') }}"
+                placeholder="e.g., Surat"
+                class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+        </div>
+
+        <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Locality / Area</label>
+            <input type="text" name="property_locality" value="{{ old('property_locality', $product->property_locality ?? '') }}"
+                placeholder="e.g., Vesu, VIP Road"
+                class="block w-full px-4 py-2.5 text-gray-900 bg-white border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
         </div>
     </div>
 </div>
@@ -144,17 +253,22 @@
         </div>
 
         <!-- Existing Images -->
-        @if (isset($product) && $product->images)
+        @if (isset($product))
             @php
-                $existingImages = is_string($product->images) ? json_decode($product->images, true) : $product->images;
+                $existingImages = $product->getImageArray();
             @endphp
 
             @if (count($existingImages) > 0)
                 <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mt-4">
                     @foreach ($existingImages as $index => $img)
+                        @php
+                            $imgPreviewUrl = (str_starts_with($img, 'http://') || str_starts_with($img, 'https://'))
+                                ? $img
+                                : asset('media/' . ltrim($img, '/'));
+                        @endphp
                         <div class="relative aspect-square rounded-lg overflow-hidden border-2 border-gray-200 shadow-sm group"
                             id="image-container-{{ $index }}">
-                            <img src="{{ asset('storage/' . $img) }}" class="w-full h-full object-cover"
+                            <img src="{{ $imgPreviewUrl }}" class="w-full h-full object-cover"
                                 alt="Product Image">
 
                             <button type="button"
@@ -205,7 +319,7 @@
 
                 @if ($product->video_type === 'uploaded')
                     <video controls class="w-full max-w-md rounded-lg">
-                        <source src="{{ asset('storage/' . $product->video_url) }}" type="video/mp4">
+                        <source src="{{ asset('media/' . ltrim($product->video_url, '/')) }}" type="video/mp4">
                         Your browser does not support the video tag.
                     </video>
                 @elseif($product->video_type === 'youtube')
@@ -299,7 +413,7 @@
     // Track deleted images
     let deletedImageCount = 0;
     let existingImageCount =
-        {{ isset($product) && $product->images ? count(is_string($product->images) ? json_decode($product->images, true) : $product->images) : 0 }};
+        {{ isset($product) ? count($product->getImageArray()) : 0 }};
 
     // Handle image deletion with SWAL
     function handleImageDelete(button, imagePath, index) {
@@ -540,6 +654,27 @@
 
     document.addEventListener('DOMContentLoaded', function() {
         updateImageCount();
+
+        const propToggle = document.getElementById('is_property_toggle');
+        const propGrid = document.getElementById('propertyFieldsGrid');
+        const catSelect = document.getElementById('product_category_id');
+
+        if (propToggle && propGrid) {
+            propToggle.addEventListener('change', function() {
+                propGrid.classList.toggle('hidden', !this.checked);
+            });
+        }
+
+        if (catSelect && propToggle && propGrid) {
+            catSelect.addEventListener('change', function() {
+                const selectedOpt = this.options[this.selectedIndex];
+                const slug = selectedOpt ? (selectedOpt.getAttribute('data-slug') || '') : '';
+                if (slug.includes('property') || slug.includes('villa') || slug.includes('flat') || slug.includes('venue') || slug.includes('commercial')) {
+                    propToggle.checked = true;
+                    propGrid.classList.remove('hidden');
+                }
+            });
+        }
     });
 </script>
 

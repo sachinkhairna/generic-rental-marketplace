@@ -4,15 +4,27 @@
 
 @section('content')
     <div class="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        <div class="flex items-center justify-between mb-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
                 <h1 class="text-2xl font-bold text-gray-900">My Requirements</h1>
                 <p class="text-sm text-gray-500 mt-1">Track your posted requirements and compare vendor quotes.</p>
             </div>
-            <a href="{{ route('customer.leads.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition flex items-center gap-2">
-                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                Post New
-            </a>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="inline-flex rounded-xl bg-white border border-gray-200 p-1 shadow-sm">
+                    <a href="{{ route('customer.leads.index') }}"
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#311F54] text-white">
+                        List View
+                    </a>
+                    <a href="{{ route('customer.calendar.index') }}"
+                        class="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-[#311F54] transition">
+                        Calendar View
+                    </a>
+                </div>
+                <a href="{{ route('customer.leads.create') }}" class="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition flex items-center gap-2 text-sm">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    Post New
+                </a>
+            </div>
         </div>
 
         @if($leads->count() > 0)

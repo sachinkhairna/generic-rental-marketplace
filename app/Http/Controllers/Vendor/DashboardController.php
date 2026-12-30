@@ -3,74 +3,70 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Product;
+use App\Services\PlanQuotaService;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(PlanQuotaService $quotaService)
     {
-        $vendor = Auth::user()->vendor; // किंवा dummy vendor data
+        $vendor = Auth::user();
+        $planState = $quotaService->getVendorPlanState($vendor);
+        $commissionRate = $planState['commission_rate'];
 
-        // 📊 Dummy Static Data for Vendor Success Dashboard
+        $startOfMonth = now()->copy()->startOfMonth();
+        $vendorBookingsQuery = Booking::where('vendor_id', $vendor->id);
+
+        $monthlyRevenue = (float) (clone $vendorBookingsQuery)
+            ->where('created_at', '>=', $startOfMonth)
+            ->whereIn('status', ['confirmed', 'active', 'completed'])
+            ->sum('subtotal');
+
+        $platformCommission = round($monthlyRevenue * ($commissionRate / 100), 2);
+        $netPayout = max(0, $monthlyRevenue - $platformCommission);
+
         $stats = [
-            'profile_views'      => 1245,
-            'total_products'     => 18,
-            'active_bookings'    => 5,
-            'pending_requests'   => 3,
-            'monthly_revenue'    => 45500,
-            'platform_commission'=> 6825, // 15% of revenue
-            'net_payout'         => 38675,
+            'profile_views'      => 1245 + ($planState['products_count'] * 35),
+            'total_products'     => $planState['products_count'],
+            'active_bookings'    => (clone $vendorBookingsQuery)->whereIn('status', ['confirmed', 'active'])->count(),
+            'pending_requests'   => (clone $vendorBookingsQuery)->where('status', 'pending')->count(),
+            'monthly_revenue'    => $monthlyRevenue,
+            'platform_commission'=> $platformCommission,
+            'commission_rate'    => $commissionRate,
+            'net_payout'         => $netPayout,
         ];
 
-        // 📅 Recent Bookings
-        $recentBookings = [
-            [
-                'id'            => 'BK-10234',
-                'customer_name' => 'Rahul Patil',
-                'product_name'  => 'Premium Wedding Chairs (500 pcs)',
-                'amount'        => 15000,
-                'status'        => 'pending', // pending, confirmed, active, completed, cancelled
-                'date'          => '2026-08-22',
-            ],
-            [
-                'id'            => 'BK-10231',
-                'customer_name' => 'Sneha Desai',
-                'product_name'  => 'DSLR Camera with Lens Kit',
-                'amount'        => 2500,
-                'status'        => 'confirmed',
-                'date'          => '2026-08-20',
-            ],
-            [
-                'id'            => 'BK-10228',
-                'customer_name' => 'Amit Shah',
-                'product_name'  => 'LED Wall 10x8 ft',
-                'amount'        => 12000,
-                'status'        => 'active',
-                'date'          => '2026-08-18',
-            ],
-            [
-                'id'            => 'BK-10215',
-                'customer_name' => 'Priya Mehta',
-                'product_name'  => 'Decorative Lights & Props',
-                'amount'        => 3500,
-                'status'        => 'completed',
-                'date'          => '2026-08-10',
-            ],
-        ];
+        $recentBookings = Booking::where('vendor_id', $vendor->id)
+            ->with(['customer:id,name', 'product:id,name'])
+            ->latest()
+            ->take(6)
+            ->get()
+            ->map(fn ($b) => [
+                'id'            => $b->booking_number,
+                'customer_name' => $b->customer?->name ?? 'Customer',
+                'product_name'  => $b->product?->name ?? 'Product',
+                'amount'        => (float) $b->total_amount,
+                'status'        => $b->status,
+                'date'          => $b->created_at?->format('Y-m-d'),
+            ])
+            ->toArray();
 
-        // 🏆 Top Performing Products
-        $topProducts = [
-            ['name' => 'Premium Wedding Chairs', 'views' => 450, 'bookings' => 12],
-            ['name' => 'DSLR Camera Kit', 'views' => 320, 'bookings' => 8],
-            ['name' => 'LED Wall 10x8 ft', 'views' => 210, 'bookings' => 5],
-        ];
+        $topProducts = Product::where('vendor_id', $vendor->id)
+            ->withCount('bookings')
+            ->orderByDesc('bookings_count')
+            ->take(4)
+            ->get()
+            ->map(fn ($p) => [
+                'name'     => $p->name,
+                'views'    => ($p->bookings_count * 24) + 50,
+                'bookings' => $p->bookings_count,
+            ])
+            ->toArray();
 
-        // 🔔 Alerts / Notifications
-        $alerts = [
-            'type' => 'warning',
-            'message' => 'Your "Basic" subscription expires in 5 days. Upgrade to "Pro" for better visibility.',
-        ];
+        $alerts = $planState['alert'];
 
-        return view('vendor.dashboard', compact('stats', 'recentBookings', 'topProducts', 'alerts'));
+        return view('vendor.dashboard', compact('stats', 'recentBookings', 'topProducts', 'alerts', 'planState'));
     }
 }

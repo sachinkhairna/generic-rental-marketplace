@@ -31,20 +31,43 @@ class GrowthController extends Controller
 
     public function storeCoupon(Request $request)
     {
+        if ($request->filled('code')) {
+            $request->merge(['code' => strtoupper(trim($request->code))]);
+        }
+
         $validated = $request->validate([
             'code' => 'nullable|string|max:50|unique:coupons,code',
             'name' => 'required|string|max:255',
             'type' => 'required|in:Welcome,First Booking,Festival,Birthday,Vendor,Custom',
+            'applicable_to' => 'required|in:all,customer_booking,subscription_plan,advertisement_package',
             'discount_type' => 'required|in:percentage,fixed_amount,free_delivery',
-            'discount_value' => 'required_if:discount_type,percentage,fixed_amount|numeric|min:0',
+            'discount_value' => [
+                'nullable',
+                'required_if:discount_type,percentage,fixed_amount',
+                'numeric',
+                'min:0',
+                function ($attribute, $value, $fail) use ($request) {
+                    if ($request->discount_type === 'percentage' && (float) $value > 100) {
+                        $fail('Percentage discount cannot exceed 100%.');
+                    }
+                },
+            ],
             'min_order_amount' => 'required|numeric|min:0',
             'max_discount_amount' => 'nullable|numeric|min:0',
             'usage_limit' => 'nullable|integer|min:1',
+            'per_user_limit' => 'nullable|integer|min:1',
+            'first_order_only' => 'nullable|boolean',
+            'discount_funded_by' => 'nullable|in:platform,vendor',
             'start_date' => 'required|date',
             'expiry_date' => 'required|date|after_or_equal:start_date',
             'status' => 'required|in:draft,active,scheduled,expired,disabled',
             'description' => 'nullable|string',
         ]);
+
+        $validated['discount_value'] = $validated['discount_type'] === 'free_delivery' ? 0 : ($validated['discount_value'] ?? 0);
+        $validated['per_user_limit'] = $validated['per_user_limit'] ?? 1;
+        $validated['first_order_only'] = $request->boolean('first_order_only');
+        $validated['discount_funded_by'] = $validated['discount_funded_by'] ?? 'platform';
 
         $this->couponService->create($validated);
         return redirect()->route('admin.growth.coupons')->with('success', 'Coupon created successfully.');
@@ -58,23 +81,55 @@ class GrowthController extends Controller
 
     public function updateCoupon(Request $request, $id)
     {
+        if ($request->filled('code')) {
+            $request->merge(['code' => strtoupper(trim($request->code))]);
+        }
+
         $validated = $request->validate([
             'code' => 'nullable|string|max:50|unique:coupons,code,' . $id,
             'name' => 'required|string|max:255',
             'type' => 'required|in:Welcome,First Booking,Festival,Birthday,Vendor,Custom',
+            'applicable_to' => 'required|in:all,customer_booking,subscription_plan,advertisement_package',
             'discount_type' => 'required|in:percentage,fixed_amount,free_delivery',
-            'discount_value' => 'required_if:discount_type,percentage,fixed_amount|numeric|min:0',
+            'discount_value' => [
+                'nullable',
+                'required_if:discount_type,percentage,fixed_amount',
+                'numeric',
+                'min:0',
+                function ($attribute, $value, $fail) use ($request) {
+                    if ($request->discount_type === 'percentage' && (float) $value > 100) {
+                        $fail('Percentage discount cannot exceed 100%.');
+                    }
+                },
+            ],
             'min_order_amount' => 'required|numeric|min:0',
             'max_discount_amount' => 'nullable|numeric|min:0',
             'usage_limit' => 'nullable|integer|min:1',
+            'per_user_limit' => 'nullable|integer|min:1',
+            'first_order_only' => 'nullable|boolean',
+            'discount_funded_by' => 'nullable|in:platform,vendor',
             'start_date' => 'required|date',
             'expiry_date' => 'required|date|after_or_equal:start_date',
             'status' => 'required|in:draft,active,scheduled,expired,disabled',
             'description' => 'nullable|string',
         ]);
 
+        $validated['discount_value'] = $validated['discount_type'] === 'free_delivery' ? 0 : ($validated['discount_value'] ?? 0);
+        $validated['per_user_limit'] = $validated['per_user_limit'] ?? 1;
+        $validated['first_order_only'] = $request->boolean('first_order_only');
+        $validated['discount_funded_by'] = $validated['discount_funded_by'] ?? 'platform';
+
         $this->couponService->update($id, $validated);
         return redirect()->route('admin.growth.coupons')->with('success', 'Coupon updated successfully.');
+    }
+
+    public function toggleCouponStatus($id)
+    {
+        $coupon = $this->couponService->findById($id);
+        $newStatus = $coupon->status === 'active' ? 'disabled' : 'active';
+        $this->couponService->update($id, ['status' => $newStatus]);
+
+        return back()->with('success', "Coupon {$coupon->code} marked as {$newStatus}.");
     }
 
     public function destroyCoupon($id)

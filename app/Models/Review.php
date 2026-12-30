@@ -21,6 +21,7 @@ class Review extends Model
         'customer_id',
         'rating',
         'comment',
+        'status',
     ];
 
     /**
@@ -56,6 +57,14 @@ class Review extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'customer_id');
+    }
+
+    /**
+     * Scope: Approved reviews only (Admin-moderated for storefront)
+     */
+    public function scopeApproved($query)
+    {
+        return $query->where('status', 'approved');
     }
 
     /**

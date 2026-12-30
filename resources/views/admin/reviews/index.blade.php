@@ -16,7 +16,15 @@
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Search by product or customer name..." 
                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
             </div>
-            <div class="w-full md:w-48">
+            <div class="w-full md:w-44">
+                <select name="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    <option value="">All Status</option>
+                    <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
+                    <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>Approved</option>
+                    <option value="rejected" {{ request('status') == 'rejected' ? 'selected' : '' }}>Rejected</option>
+                </select>
+            </div>
+            <div class="w-full md:w-44">
                 <select name="rating" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
                     <option value="">All Ratings</option>
                     <option value="5" {{ request('rating') == '5' ? 'selected' : '' }}>5 Stars</option>
@@ -41,6 +49,7 @@
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Customer</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Rating</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Comment</th>
+                        <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>
                         <th class="px-6 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Date</th>
                         <th class="px-6 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Actions</th>
                     </tr>
@@ -69,19 +78,39 @@
                             <td class="px-6 py-4">
                                 <p class="text-sm text-gray-700 line-clamp-2" title="{{ $review->comment }}">{{ Str::limit($review->comment, 100) }}</p>
                             </td>
+                            <td class="px-6 py-4">
+                                @php
+                                    $rStatus = $review->status ?? 'approved';
+                                    $rColor = match($rStatus) {
+                                        'approved' => 'bg-green-100 text-green-800',
+                                        'rejected' => 'bg-red-100 text-red-800',
+                                        default => 'bg-amber-100 text-amber-800',
+                                    };
+                                @endphp
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $rColor }}">
+                                    {{ ucfirst($rStatus) }}
+                                </span>
+                            </td>
                             <td class="px-6 py-4 text-sm text-gray-500">
                                 {{ $review->created_at->format('d M Y') }}
                             </td>
-                            <td class="px-6 py-4 text-right">
-                                <form action="{{ route('admin.reviews.destroy', $review->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this review? This action cannot be undone.');">
+                            <td class="px-6 py-4 text-right space-x-2 whitespace-nowrap">
+                                @if(($review->status ?? 'approved') !== 'approved')
+                                    <form action="{{ route('admin.reviews.approve', $review->id) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="submit" class="px-2.5 py-1 bg-green-600 text-white rounded text-xs font-semibold hover:bg-green-700">Approve</button>
+                                    </form>
+                                @endif
+                                @if(($review->status ?? 'approved') !== 'rejected')
+                                    <form action="{{ route('admin.reviews.reject', $review->id) }}" method="POST" class="inline">
+                                        @csrf
+                                        <button type="submit" class="px-2.5 py-1 bg-amber-500 text-white rounded text-xs font-semibold hover:bg-amber-600">Hide</button>
+                                    </form>
+                                @endif
+                                <form action="{{ route('admin.reviews.destroy', $review->id) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete this review? This action cannot be undone.');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-red-600 hover:text-red-800 text-sm font-medium flex items-center justify-end gap-1 ml-auto">
-                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                        </svg>
-                                        Delete
-                                    </button>
+                                    <button type="submit" class="text-red-600 hover:text-red-800 text-xs font-semibold">Delete</button>
                                 </form>
                             </td>
                         </tr>

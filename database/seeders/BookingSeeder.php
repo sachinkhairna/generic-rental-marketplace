@@ -107,7 +107,10 @@ class BookingSeeder extends Seeder
         ];
 
         foreach ($bookings as $bookingData) {
-            Booking::create($bookingData);
+            Booking::updateOrCreate(
+                ['booking_number' => $bookingData['booking_number']],
+                $bookingData
+            );
         }
 
         $this->command->info('✅ Booking dummy data seeded successfully!');

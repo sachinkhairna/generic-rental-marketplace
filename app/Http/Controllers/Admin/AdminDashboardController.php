@@ -9,6 +9,7 @@ use App\Models\Booking;
 use App\Models\Advertisement;
 use App\Models\Lead; // Assuming you have a Lead model
 use App\Models\Category;
+use App\Models\PaymentTransaction;
 use App\Models\Report;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -48,16 +49,24 @@ class AdminDashboardController extends Controller
         // ==========================================
                 $commission = Booking::where('created_at', '>=', $startOfMonth)->sum('platform_fee') ?? 0;
 
-        // Safely check if 'amount' column exists to prevent crashes
         $adRevenue = 0;
-        if (Schema::hasColumn('advertisements', 'amount')) {
+        $subscriptionRevenue = 0;
+
+        if (Schema::hasTable('payment_transactions')) {
+            $subscriptionRevenue = PaymentTransaction::where('created_at', '>=', $startOfMonth)
+                ->where('status', 'captured')
+                ->where('payable_type', \App\Models\VendorSubscription::class)
+                ->sum('total_amount') ?? 0;
+
+            $adRevenue = PaymentTransaction::where('created_at', '>=', $startOfMonth)
+                ->where('status', 'captured')
+                ->where('payable_type', Advertisement::class)
+                ->sum('total_amount') ?? 0;
+        } elseif (Schema::hasColumn('advertisements', 'amount')) {
             $adRevenue = Advertisement::where('created_at', '>=', $startOfMonth)
                 ->whereIn('status', ['active', 'completed'])
                 ->sum('amount') ?? 0;
         }
-
-        // TODO: Replace with your actual Subscription/Transaction model query
-        $subscriptionRevenue = 0;
 
         // Leads don't have an 'amount' column, they use vendor credits. Set to 0.
         $leadRevenue = 0;

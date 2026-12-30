@@ -25,16 +25,39 @@ class ProductService
         return $this->repo->findById($id, $vendorId);
     }
 
+    /**
+     * Safely decode images into a flat array (handles arrays, JSON, and legacy double-encoded JSON).
+     */
+    protected function decodeImages($rawImages): array
+    {
+        $value = $rawImages;
+        $attempts = 0;
+
+        while (is_string($value) && $attempts < 3) {
+            $decoded = json_decode($value, true);
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                break;
+            }
+            $value = $decoded;
+            $attempts++;
+        }
+
+        return is_array($value) ? array_values(array_filter($value, 'is_string')) : [];
+    }
+
     public function create(array $data, $vendorId)
     {
-        // Handle Image Uploads
+        // Handle Image Uploads (Product model casts 'images' => 'array')
         if (isset($data['images']) && is_array($data['images'])) {
             $imagePaths = [];
             foreach ($data['images'] as $image) {
-                $path = $image->store('products', 'public');
-                $imagePaths[] = $path;
+                if ($image instanceof \Illuminate\Http\UploadedFile) {
+                    $imagePaths[] = $image->store('products', 'public');
+                } elseif (is_string($image) && $image !== '') {
+                    $imagePaths[] = $image;
+                }
             }
-            $data['images'] = json_encode($imagePaths);
+            $data['images'] = array_slice($imagePaths, 0, 5);
         }
 
         // Handle Video Upload
@@ -51,10 +74,7 @@ class ProductService
     {
         $product = $this->repo->findById($id, $vendorId);
 
-        // Safely decode existing images
-        $currentImages = $product->images
-            ? (is_string($product->images) ? json_decode($product->images, true) : $product->images)
-            : [];
+        $currentImages = $this->decodeImages($product->images);
 
         // 1. Handle Image Deletions
         if (!empty($deleteImages)) {
@@ -70,13 +90,16 @@ class ProductService
         // 2. Handle New Image Uploads
         if (isset($data['images']) && is_array($data['images'])) {
             foreach ($data['images'] as $image) {
-                $path = $image->store('products', 'public');
-                $currentImages[] = $path;
+                if ($image instanceof \Illuminate\Http\UploadedFile) {
+                    $currentImages[] = $image->store('products', 'public');
+                } elseif (is_string($image) && $image !== '') {
+                    $currentImages[] = $image;
+                }
             }
         }
 
-        // 3. Enforce Max 5 Images Limit
-        $data['images'] = json_encode(array_slice($currentImages, 0, 5));
+        // 3. Enforce Max 5 Images Limit (stored cleanly via Product 'array' cast)
+        $data['images'] = array_values(array_slice($currentImages, 0, 5));
 
         // 4. Handle Video Upload (if new video uploaded)
         if (isset($data['video_file']) && $data['video_file'] instanceof \Illuminate\Http\UploadedFile) {
@@ -107,11 +130,8 @@ class ProductService
         $product = $this->repo->findById($id, $vendorId);
 
         // Delete all product images
-        if ($product->images) {
-            $images = is_string($product->images) ? json_decode($product->images, true) : $product->images;
-            foreach ($images as $image) {
-                Storage::disk('public')->delete($image);
-            }
+        foreach ($this->decodeImages($product->images) as $image) {
+            Storage::disk('public')->delete($image);
         }
 
         // Delete video if uploaded

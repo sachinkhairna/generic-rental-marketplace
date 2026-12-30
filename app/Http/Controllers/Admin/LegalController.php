@@ -60,7 +60,6 @@ class LegalController extends Controller
 
     public function show($id)
     {
-        dd("sdff");
         $page = [
             'id' => $id,
             'title' => 'Terms & Conditions',

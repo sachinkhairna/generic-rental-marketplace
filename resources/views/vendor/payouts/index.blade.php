@@ -73,22 +73,44 @@
 
         {{-- Bank Details --}}
         <div class="card">
-            <h3 class="text-lg font-bold text-gray-900 mb-4">Bank Account Details</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <p class="text-xs text-gray-500">Account Holder</p>
-                    <p class="text-sm font-semibold text-gray-900">Test Vendor</p>
-                </div>
-                <div>
-                    <p class="text-xs text-gray-500">Account Number</p>
-                    <p class="text-sm font-semibold text-gray-900">XXXX XXXX 1234</p>
-                </div>
-                <div>
-                    <p class="text-xs text-gray-500">IFSC Code</p>
-                    <p class="text-sm font-semibold text-gray-900">HDFC0001234</p>
-                </div>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-gray-900">Bank Account Details</h3>
+                <a href="{{ route('vendor.profile.edit') }}" class="btn-secondary">Update Bank Details</a>
             </div>
-            <button class="mt-4 btn-secondary">Update Bank Details</button>
+            @if ($vendor->hasBankDetails())
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div>
+                        <p class="text-xs text-gray-500">Account Holder</p>
+                        <p class="text-sm font-semibold text-gray-900">{{ $vendor->bank_account_holder }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500">Bank &amp; Branch</p>
+                        <p class="text-sm font-semibold text-gray-900">
+                            {{ $vendor->bank_name }}
+                            @if ($vendor->bank_branch_name)
+                                <span class="text-gray-500 font-normal">({{ $vendor->bank_branch_name }})</span>
+                            @endif
+                        </p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500">Account Number</p>
+                        <p class="text-sm font-semibold text-gray-900">{{ $vendor->masked_bank_account }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-500">IFSC Code / UPI</p>
+                        <p class="text-sm font-semibold text-gray-900">
+                            {{ $vendor->bank_ifsc_code }}
+                            @if ($vendor->upi_id)
+                                <span class="block text-xs text-gray-500 font-normal">UPI: {{ $vendor->upi_id }}</span>
+                            @endif
+                        </p>
+                    </div>
+                </div>
+            @else
+                <div class="p-4 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-800">
+                    No bank details saved yet. Please add your bank account details in your Business Profile to receive payouts.
+                </div>
+            @endif
         </div>
     </div>
 @endsection

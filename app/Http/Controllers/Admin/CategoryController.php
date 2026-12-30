@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\CategoryService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Yajra\DataTables\Facades\DataTables;
 use Exception;
 
@@ -28,6 +29,9 @@ class CategoryController extends Controller
         $query = $this->categoryService->getAllForDataTable();
 
         return DataTables::of($query)
+            ->addColumn('image_url', function ($row) {
+                return $row->image_url;
+            })
             ->addColumn('parent_name', function ($row) {
                 return $row->parent ? $row->parent->name : '<span class="text-gray-400 italic">Main Category</span>';
             })
@@ -58,7 +62,7 @@ class CategoryController extends Controller
                     </div>
                 ';
             })
-            ->rawColumns(['parent_name', 'status', 'action'])
+            ->rawColumns(['image_url', 'parent_name', 'status', 'action'])
             ->make(true);
     }
 
@@ -75,9 +79,14 @@ class CategoryController extends Controller
             'slug' => 'nullable|string|max:255|unique:categories,slug',
             'description' => 'nullable|string',
             'icon' => 'nullable|string|max:50',
+            'image' => 'nullable|string|max:500',
+            'image_file' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'is_active' => 'boolean',
             'parent_id' => 'nullable|exists:categories,id',
         ]);
+
+        unset($validated['image_file']);
+        $validated['image'] = $this->resolveUploadedOrProvidedImage($request, $validated['image'] ?? null);
 
         $this->categoryService->create($validated);
         return redirect()->route('admin.categories.index')->with('success', 'Category created successfully.');
@@ -104,12 +113,35 @@ class CategoryController extends Controller
             'slug' => 'nullable|string|max:255|unique:categories,slug,' . $id,
             'description' => 'nullable|string',
             'icon' => 'nullable|string|max:50',
+            'image' => 'nullable|string|max:500',
+            'image_file' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
             'is_active' => 'boolean',
             'parent_id' => 'nullable|exists:categories,id',
         ]);
 
+        $existing = $this->categoryService->findById($id);
+        unset($validated['image_file']);
+        $validated['image'] = $this->resolveUploadedOrProvidedImage($request, $validated['image'] ?? null, $existing->image);
+
         $this->categoryService->update($id, $validated);
         return redirect()->route('admin.categories.index')->with('success', 'Category updated successfully.');
+    }
+
+    protected function resolveUploadedOrProvidedImage(Request $request, ?string $imageInput, ?string $existingImage = null): ?string
+    {
+        if ($request->hasFile('image_file')) {
+            if ($existingImage && !str_starts_with($existingImage, 'http://') && !str_starts_with($existingImage, 'https://')) {
+                Storage::disk('public')->delete($existingImage);
+            }
+
+            return $request->file('image_file')->store('categories', 'public');
+        }
+
+        if ($imageInput !== null && trim($imageInput) !== '') {
+            return trim($imageInput);
+        }
+
+        return $existingImage;
     }
 
     public function destroy($id)

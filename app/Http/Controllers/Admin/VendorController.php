@@ -61,6 +61,9 @@ class VendorController extends Controller
             'city' => 'required|string|max:100',
             'gst' => 'nullable|string|max:20',
             'password' => 'nullable|string|min:8',
+            'custom_commission_rate' => 'nullable|numeric|min:0|max:100',
+            'custom_commission_note' => 'nullable|string|max:255',
+            'custom_commission_expires_at' => 'nullable|date',
         ]);
 
         $this->vendorService->update($id, $validated);
@@ -91,5 +94,16 @@ class VendorController extends Controller
         $request->validate(['rejection_reason' => 'required|string|min:10']);
         $this->vendorService->reject($id, $request->rejection_reason);
         return back()->with('success', 'Vendor rejected and notified via email.');
+    }
+
+    public function toggleStatus($id)
+    {
+        $vendor = $this->vendorService->getById($id);
+        $newStatus = $vendor->status === 'active' ? 'suspended' : 'active';
+        $vendor->update(['status' => $newStatus]);
+        \App\Services\StorefrontCacheService::flush();
+
+        $label = $newStatus === 'active' ? 'activated' : 'suspended';
+        return back()->with('success', "Seller \"{$vendor->name}\" has been {$label}.");
     }
 }

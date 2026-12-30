@@ -8,16 +8,19 @@ use App\Models\LeadItem;
 use App\Models\VendorQuote;
 use App\Models\VendorQuoteItem;
 use App\Services\LeadMatchingService;
+use App\Services\PlanQuotaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class LeadController extends Controller
 {
     protected $matchingService;
+    protected $quotaService;
 
-    public function __construct(LeadMatchingService $matchingService)
+    public function __construct(LeadMatchingService $matchingService, PlanQuotaService $quotaService)
     {
         $this->matchingService = $matchingService;
+        $this->quotaService = $quotaService;
     }
 
     /**
@@ -43,10 +46,11 @@ class LeadController extends Controller
                 });
 
                 // Also match by location if vendor has city set
-                if ($vendor->city) {
-                    $q->where(function($subQ) use ($vendor) {
-                        $subQ->whereHas('lead', function($leadQ) use ($vendor) {
-                            $leadQ->where('location', 'like', '%' . $vendor->city . '%');
+                $vendorCityName = is_object($vendor->city) ? ($vendor->city->name ?? null) : $vendor->city;
+                if ($vendorCityName) {
+                    $q->where(function($subQ) use ($vendorCityName) {
+                        $subQ->whereHas('lead', function($leadQ) use ($vendorCityName) {
+                            $leadQ->where('location', 'like', '%' . $vendorCityName . '%');
                         });
                     });
                 }
@@ -55,7 +59,9 @@ class LeadController extends Controller
             ->latest()
             ->paginate(10);
 
-        return view('vendor.leads.index', compact('leads'));
+        $planState = $this->quotaService->getVendorPlanState($vendor);
+
+        return view('vendor.leads.index', compact('leads', 'planState'));
     }
 
     /**
@@ -92,6 +98,15 @@ class LeadController extends Controller
     public function submitQuote(Request $request, Lead $lead)
     {
         $vendor = auth()->user();
+        $planState = $this->quotaService->getVendorPlanState($vendor);
+
+        if (!$planState['can_submit_lead_quote']) {
+            $msg = $planState['is_suspended']
+                ? 'Your subscription is suspended. You cannot submit new quotes.'
+                : "Monthly quote limit ({$planState['max_leads_per_month']}) reached on your {$planState['plan_name']} plan. Please upgrade.";
+
+            return redirect()->route('vendor.leads.index')->with('error', $msg);
+        }
 
         $validated = $request->validate([
             'total_amount' => 'required|numeric|min:0',

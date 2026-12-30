@@ -4,11 +4,19 @@
 
 @section('content')
     <div class="max-w-5xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-        <nav class="text-sm text-gray-500 mb-6">
-            <a href="{{ route('customer.home') }}" class="hover:text-blue-600">Home</a>
-            <span class="mx-2">/</span>
-            <span class="text-gray-900 font-medium">{{ $lead->title }}</span>
-        </nav>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <nav class="text-sm text-gray-500">
+                <a href="{{ route('customer.home') }}" class="hover:text-blue-600">Home</a>
+                <span class="mx-2">/</span>
+                <a href="{{ route('customer.leads.index') }}" class="hover:text-blue-600">My Requirements</a>
+                <span class="mx-2">/</span>
+                <span class="text-gray-900 font-medium">{{ $lead->title }}</span>
+            </nav>
+            <a href="{{ route('customer.calendar.index', ['month' => ($lead->event_date ?? $lead->created_at)->format('Y-m')]) }}"
+                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#F3F0FA] text-[#311F54] hover:bg-[#311F54] hover:text-white text-xs font-bold transition whitespace-nowrap">
+                View on Event Calendar →
+            </a>
+        </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {{-- Lead Details --}}
@@ -174,7 +182,7 @@
                     </div>
                     <div class="mt-6 pt-6 border-t border-gray-200">
                         <p class="text-xs text-gray-500">
-                            🔒 Your phone number is hidden from vendors until you accept a quote.
+                            Your phone number is hidden from vendors until you accept a quote.
                         </p>
                     </div>
                 </div>
